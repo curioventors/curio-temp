@@ -1,0 +1,20 @@
+# Dependencies
+/node_modules
+
+# Next.js
+/.next/
+/out/
+
+# Local data & uploads
+/data/
+/public/uploads/*
+!/public/uploads/.gitkeep
+
+# Env
+.env
+.env*.local
+
+# Debug
+npm-debug.log*
+.DS_Store
+tsconfig.tsbuildinfo
