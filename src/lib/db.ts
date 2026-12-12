@@ -42,17 +42,19 @@ function getDbPath(): string {
       ? configured
       : path.join(process.cwd(), configured);
   }
-  // Vercel's writable directory is /tmp
-  if (process.env.VERCEL) {
-    return path.join("/tmp", "curioventors.db");
-  }
-  return path.join(process.cwd(), "data", "curioventors.db");
+  
+  // ALWAYS use /tmp on Vercel to avoid "unable to open database file" 
+  // and read-only file system errors.
+  return path.join("/tmp", "curioventors.db");
 }
 
 function getDb(): DatabaseSync {
   if (!globalForDb.__curioDb) {
     const dbPath = getDbPath();
-    fs.mkdirSync(path.dirname(dbPath), { recursive: true });
+    const dir = path.dirname(dbPath);
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
+    }
     const db = new DatabaseSync(dbPath);
     db.exec("PRAGMA journal_mode = WAL;");
     db.exec("PRAGMA foreign_keys = ON;");
