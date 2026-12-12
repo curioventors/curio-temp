@@ -42,6 +42,10 @@ function getDbPath(): string {
       ? configured
       : path.join(process.cwd(), configured);
   }
+  // Vercel's writable directory is /tmp
+  if (process.env.VERCEL) {
+    return path.join("/tmp", "curioventors.db");
+  }
   return path.join(process.cwd(), "data", "curioventors.db");
 }
 
