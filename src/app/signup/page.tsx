@@ -10,14 +10,17 @@ export default function CustomerSignupPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
+  import { supabase } from "@/lib/supabase-client";
+
+export default function CustomerSignupPage() {
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+
   const handleSignup = (e: React.FormEvent) => {
     e.preventDefault();
     console.log("Signup with:", name, email, password);
   };
-
-import { supabase } from "@/lib/supabase-client";
-
-// ... (inside the component)
 
   const handleGoogleSignup = async () => {
     const { error } = await supabase.auth.signInWithOAuth({
