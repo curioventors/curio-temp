@@ -86,7 +86,7 @@ export default function CustomerLoginPage() {
         </form>
 
         <p className="text-center text-zinc-400 text-sm mt-6">
-          Don't have an account?{" "}
+          Don&apos;t have an account?{" "}
           <Link href="/signup" className="text-[#FF6B1A] hover:underline">
             Create one
           </Link>

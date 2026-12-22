@@ -8,7 +8,7 @@ import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { LoadingScreen } from "@/components/LoadingScreen";
 
-export function RootLayoutClient({ children, settings }: { children: React.ReactNode, settings: any }) {
+export function RootLayoutClient({ children, settings }: { children: React.ReactNode, settings: Record<string, any> }) {
   const [loading, setLoading] = useState(true);
 
   return (
