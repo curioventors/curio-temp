@@ -1,5 +1,4 @@
 import crypto from "crypto";
-import Razorpay from "razorpay";
 
 export interface RazorpayStatus {
   configured: boolean;
@@ -34,18 +33,25 @@ export async function createRazorpayOrder(params: {
     return { configured: false, missingVars: status.missingVars };
   }
 
-  const client = new Razorpay({
-    key_id: status.keyId,
-    key_secret: process.env.RAZORPAY_KEY_SECRET!.trim(),
-  });
-
   const amountPaise = Math.round(params.amountInr * 100);
-  const order = await client.orders.create({
-    amount: amountPaise,
-    currency: "INR",
-    receipt: params.receipt,
-    notes: params.notes,
+  // Calls the REST API directly: fetch works the same on Cloudflare, Netlify and Node.
+  const auth = Buffer.from(
+    `${status.keyId}:${process.env.RAZORPAY_KEY_SECRET!.trim()}`
+  ).toString("base64");
+  const response = await fetch("https://api.razorpay.com/v1/orders", {
+    method: "POST",
+    headers: { Authorization: `Basic ${auth}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      amount: amountPaise,
+      currency: "INR",
+      receipt: params.receipt,
+      notes: params.notes,
+    }),
   });
+  if (!response.ok) {
+    throw new Error(`Razorpay order creation failed (${response.status}).`);
+  }
+  const order = (await response.json()) as { id: string; amount: number };
 
   return {
     configured: true,

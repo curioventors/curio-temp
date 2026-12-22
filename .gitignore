@@ -23,3 +23,8 @@ tsconfig.tsbuildinfo
 .agents/
 .next/cache
 .next/cache
+
+# Cloudflare
+.open-next/
+.wrangler/
+.dev.vars

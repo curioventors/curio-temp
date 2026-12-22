@@ -284,6 +284,31 @@ function mapEnquiry(row: Record<string, unknown>): Enquiry {
   };
 }
 
+// Stops user input from acting as a wildcard in ilike filters.
+// PostgREST also treats "*" as "%", so both are rejected.
+function exactPattern(value: string): string | null {
+  if (/[%*]/.test(value)) return null;
+  return value.replace(/[\\_]/g, "\\$&");
+}
+
+// Compare-and-swap, so two simultaneous orders cannot overwrite each other's stock update.
+async function decrementStock(client: SupabaseClient, productId: string, quantity: number) {
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const { data: row, error } = await client
+      .from("products").select("stock").eq("id", productId).maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!row) return;
+    const { data, error: updateError } = await client
+      .from("products")
+      .update({ stock: Math.max(0, row.stock - quantity), updated_at: new Date().toISOString() })
+      .eq("id", productId).eq("stock", row.stock)
+      .select("id");
+    if (updateError) throw new Error(updateError.message);
+    if (data?.length) return;
+  }
+  console.error(`Stock update failed for product ${productId}`);
+}
+
 export function slugify(input: string): string {
   return (
     input
@@ -803,7 +828,7 @@ export async function createOrderRecord(input: {
   }
 
   const verifiedItems: OrderItem[] = [];
-  const stockByProduct = new Map<string, number>();
+  const requestedQty = new Map<string, number>();
   let subtotalInr = 0;
 
   for (const reqItem of input.items) {
@@ -812,13 +837,14 @@ export async function createOrderRecord(input: {
       return { error: `Product not found: ${reqItem.productId}`, status: 404 };
     }
     const qty = Math.max(1, Math.floor(reqItem.quantity));
-    if (product.stock < qty) {
+    const totalQty = (requestedQty.get(product.id) ?? 0) + qty;
+    if (product.stock < totalQty) {
       return {
         error: `Insufficient stock for ${product.name}. Available: ${product.stock}.`,
         status: 409,
       };
     }
-    stockByProduct.set(product.id, product.stock);
+    requestedQty.set(product.id, totalQty);
     subtotalInr += product.priceInr * qty;
     verifiedItems.push({
       productId: product.id,
@@ -838,7 +864,7 @@ export async function createOrderRecord(input: {
 
   const id = crypto.randomUUID();
   const datePart = new Date().toISOString().slice(0, 10).replace(/-/g, "");
-  const orderNumber = `CV-${datePart}-${crypto.randomBytes(2).toString("hex").toUpperCase()}`;
+  const orderNumber = `CV-${datePart}-${crypto.randomBytes(6).toString("hex").toUpperCase()}`;
   const now = new Date().toISOString();
 
   const paymentStatus: PaymentStatus =
@@ -876,11 +902,7 @@ export async function createOrderRecord(input: {
 
   if (input.paymentMethod === "cod") {
     for (const item of verifiedItems) {
-      const currentStock = stockByProduct.get(item.productId) ?? 0;
-      await client
-        .from("products")
-        .update({ stock: Math.max(0, currentStock - item.quantity), updated_at: now })
-        .eq("id", item.productId);
+      await decrementStock(client, item.productId, item.quantity);
     }
   }
 
@@ -890,10 +912,12 @@ export async function createOrderRecord(input: {
 export async function getOrderByNumber(orderNumber: string): Promise<Order | null> {
   const client = getSupabaseAdminClient();
   if (!client) return null;
+  const pattern = exactPattern(orderNumber.trim());
+  if (!pattern) return null;
   const { data, error } = await client
     .from("orders")
     .select("*")
-    .ilike("order_number", orderNumber.trim())
+    .ilike("order_number", pattern)
     .maybeSingle();
   if (error) throw new Error(error.message);
   return data ? mapOrder(data as Record<string, unknown>) : null;
@@ -905,7 +929,9 @@ export async function listOrders(filters?: { email?: string; phone?: string }): 
 
   let query = client.from("orders").select("*").order("created_at", { ascending: false });
   if (filters?.email?.trim()) {
-    query = query.ilike("email", filters.email.trim().toLowerCase());
+    const pattern = exactPattern(filters.email.trim().toLowerCase());
+    if (!pattern) return [];
+    query = query.ilike("email", pattern);
   }
   if (filters?.phone?.trim()) {
     query = query.eq("phone", filters.phone.trim());
@@ -947,17 +973,8 @@ export async function markOrderPaid(params: {
   if (!existing) return null;
   const now = new Date().toISOString();
 
-  if (existing.paymentStatus !== "paid") {
-    for (const item of existing.items) {
-      const prod = await getProductById(item.productId);
-      if (prod) {
-        await client
-          .from("products")
-          .update({ stock: Math.max(0, prod.stock - item.quantity), updated_at: now })
-          .eq("id", item.productId);
-      }
-    }
-  }
+  // A repeat verification of a paid order changes nothing.
+  if (existing.paymentStatus === "paid") return existing;
 
   const nextOrderStatus: OrderStatus =
     existing.orderStatus === "placed" ? "confirmed" : existing.orderStatus;
@@ -973,10 +990,17 @@ export async function markOrderPaid(params: {
       updated_at: now,
     })
     .eq("order_number", existing.orderNumber)
+    .neq("payment_status", "paid")
     .select("*")
     .maybeSingle();
   if (error) throw new Error(error.message);
-  return data ? mapOrder(data as Record<string, unknown>) : null;
+  if (!data) return getOrderByNumber(existing.orderNumber);
+
+  // Only the request that actually changed the order to "paid" reduces stock.
+  for (const item of existing.items) {
+    await decrementStock(client, item.productId, item.quantity);
+  }
+  return mapOrder(data as Record<string, unknown>);
 }
 
 export async function updateOrderStatus(

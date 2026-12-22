@@ -1,5 +1,3 @@
-export const runtime = 'edge';
-
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentAdminSession } from "@/lib/auth";
 import { createOrderRecord, getOrderByNumber, listOrders } from "@/lib/db";

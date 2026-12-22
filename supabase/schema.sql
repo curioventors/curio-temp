@@ -108,3 +108,13 @@ values
   ('product-images', 'product-images', true),
   ('workshop-gallery', 'workshop-gallery', true)
 on conflict (id) do nothing;
+
+-- Row Level Security: blocks the public anon key from reading or writing these tables.
+-- The website's server uses the service role key, which is not affected.
+alter table public.categories enable row level security;
+alter table public.products enable row level security;
+alter table public.workshops enable row level security;
+alter table public.gallery_items enable row level security;
+alter table public.orders enable row level security;
+alter table public.enquiries enable row level security;
+alter table public.site_settings enable row level security;

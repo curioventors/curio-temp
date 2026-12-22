@@ -1,5 +1,3 @@
-export const runtime = 'edge';
-
 import { NextRequest, NextResponse } from "next/server";
 import { attachRazorpayOrder, getOrderByNumber } from "@/lib/db";
 import { createRazorpayOrder } from "@/lib/razorpay";

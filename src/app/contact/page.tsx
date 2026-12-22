@@ -1,5 +1,3 @@
-export const runtime = 'edge';
-
 import type { Metadata } from "next";
 import { getSiteSettings } from "@/lib/db";
 import { ContactClient } from "@/components/ContactClient";

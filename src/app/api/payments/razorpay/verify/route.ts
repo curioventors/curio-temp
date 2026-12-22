@@ -1,5 +1,3 @@
-export const runtime = 'edge';
-
 import { NextRequest, NextResponse } from "next/server";
 import { getOrderByNumber, markOrderPaid } from "@/lib/db";
 import { verifyRazorpaySignature } from "@/lib/razorpay";
@@ -24,7 +22,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Order not found." }, { status: 404 });
     }
 
-    if (order.razorpayOrderId && order.razorpayOrderId !== razorpayOrderId) {
+    if (order.paymentMethod !== "razorpay_upi" || order.razorpayOrderId !== razorpayOrderId) {
       return NextResponse.json(
         { error: "Razorpay order ID mismatch." },
         { status: 400 }

@@ -1,5 +1,3 @@
-export const runtime = 'edge';
-
 import { NextResponse } from "next/server";
 import { getRazorpayStatus } from "@/lib/razorpay";
 import { isSupabaseConfigured } from "@/lib/supabase";

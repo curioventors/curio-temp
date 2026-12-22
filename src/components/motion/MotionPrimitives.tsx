@@ -56,12 +56,21 @@ export function TextReveal({
   return (
     <Tag className={className}>
       {words.map((word, idx) => (
-        <span key={`${word}-${idx}`} className="inline-block overflow-hidden align-bottom mr-[0.26em]">
+        // The unclipped wrapper is watched: the hidden word itself is fully clipped,
+        // so the browser never reports it as "in view".
+        <motion.span
+          key={`${word}-${idx}`}
+          className="inline-block overflow-hidden align-bottom mr-[0.26em]"
+          initial="hidden"
+          whileInView="shown"
+          viewport={{ once: true, amount: 0.2 }}
+        >
           <motion.span
             className="inline-block"
-            initial={{ y: "105%", opacity: 0 }}
-            whileInView={{ y: "0%", opacity: 1 }}
-            viewport={{ once: true, amount: 0.2 }}
+            variants={{
+              hidden: { y: "105%", opacity: 0 },
+              shown: { y: "0%", opacity: 1 },
+            }}
             transition={{
               duration: 0.55,
               delay: delay + idx * 0.045,
@@ -70,7 +79,7 @@ export function TextReveal({
           >
             {word}
           </motion.span>
-        </span>
+        </motion.span>
       ))}
     </Tag>
   );

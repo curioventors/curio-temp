@@ -1,7 +1,5 @@
 "use client";
 
-export const runtime = "edge";
-
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Lock, ShieldAlert } from "lucide-react";

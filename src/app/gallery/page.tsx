@@ -1,5 +1,3 @@
-export const runtime = 'edge';
-
 import type { Metadata } from "next";
 import { listGalleryItems } from "@/lib/db";
 import { GalleryClient } from "@/components/GalleryClient";

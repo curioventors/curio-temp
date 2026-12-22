@@ -1,7 +1,5 @@
 "use client";
 
-export const runtime = "edge";
-
 import React, { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Loader2, PackageSearch } from "lucide-react";

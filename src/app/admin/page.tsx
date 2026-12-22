@@ -1,5 +1,3 @@
-export const runtime = 'edge';
-
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { getCurrentAdminSession } from "@/lib/auth";
