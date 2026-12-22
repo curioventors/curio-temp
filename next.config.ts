@@ -1,10 +1,6 @@
-const nextConfig = {
-  eslint: {
-    ignoreDuringBuilds: true,
-  },
-  typescript: {
-    ignoreBuildErrors: true,
-  },
+import type { NextConfig } from "next";
+
+const nextConfig: NextConfig = {
   serverExternalPackages: ["node:sqlite", "razorpay"],
   images: {
     unoptimized: true,

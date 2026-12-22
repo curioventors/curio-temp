@@ -28,7 +28,6 @@ import {
   TextReveal,
 } from "@/components/motion/MotionPrimitives";
 import { ProductCard } from "@/components/ProductCard";
-import { RotatingCatalog } from "@/components/RotatingCatalog";
 import { MarqueeCatalog } from "@/components/MarqueeCatalog";
 
 interface HomeClientProps {

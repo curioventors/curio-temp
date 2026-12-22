@@ -7,8 +7,9 @@ import { MotionRoot } from "@/components/motion/MotionPrimitives";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { LoadingScreen } from "@/components/LoadingScreen";
+import type { SiteSettingsBundle } from "@/types";
 
-export function RootLayoutClient({ children, settings }: { children: React.ReactNode, settings: Record<string, unknown> }) {
+export function RootLayoutClient({ children, settings }: { children: React.ReactNode; settings: SiteSettingsBundle }) {
   const [loading, setLoading] = useState(true);
 
   return (

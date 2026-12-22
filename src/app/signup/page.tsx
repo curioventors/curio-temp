@@ -1,27 +1,63 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import { motion } from "framer-motion";
 import { Mail, Lock, ArrowRight, Chrome, User } from "lucide-react";
 import Link from "next/link";
-import { supabase } from "@/lib/supabase-client";
+import { getSupabaseBrowserClient } from "@/lib/supabase-client";
 
 export default function CustomerSignupPage() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
 
-  const handleSignup = (e: React.FormEvent) => {
+  const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
-    console.log("Signup with:", name, email, password);
+    setError(null);
+    setMessage(null);
+    const supabase = getSupabaseBrowserClient();
+    if (!supabase) {
+      setError("Authentication is not configured yet. Please set Supabase environment variables.");
+      return;
+    }
+
+    setLoading(true);
+    const { error: signUpError } = await supabase.auth.signUp({
+      email,
+      password,
+      options: {
+        data: { full_name: name },
+        emailRedirectTo: `${window.location.origin}/auth/callback`,
+      },
+    });
+    setLoading(false);
+
+    if (signUpError) {
+      setError(signUpError.message);
+      return;
+    }
+    setMessage("Account created. Please check your email to confirm your account.");
   };
 
   const handleGoogleSignup = async () => {
-    const { error } = await supabase.auth.signInWithOAuth({
+    setError(null);
+    setMessage(null);
+    const supabase = getSupabaseBrowserClient();
+    if (!supabase) {
+      setError("Google Sign-In is not configured yet. Please set Supabase environment variables.");
+      return;
+    }
+
+    const { error: oauthError } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: { redirectTo: `${window.location.origin}/auth/callback` },
     });
-    if (error) alert(error.message);
+    if (oauthError) {
+      setError(oauthError.message);
+    }
   };
 
   return (
@@ -34,7 +70,20 @@ export default function CustomerSignupPage() {
         <h1 className="text-2xl font-display font-bold text-white mb-2">Create Account</h1>
         <p className="text-zinc-400 mb-8">Join CurioVentors to start building.</p>
 
+        {error && (
+          <div className="mb-6 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-200">
+            {error}
+          </div>
+        )}
+
+        {message && (
+          <div className="mb-6 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200">
+            {message}
+          </div>
+        )}
+
         <button
+          type="button"
           onClick={handleGoogleSignup}
           className="w-full flex items-center justify-center gap-3 bg-white text-black py-3 rounded-full font-semibold hover:bg-zinc-200 transition mb-6"
         >
@@ -55,6 +104,7 @@ export default function CustomerSignupPage() {
               <User className="absolute left-3 top-3 h-5 w-5 text-zinc-500" />
               <input
                 type="text"
+                required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 className="w-full bg-[#08080A] border border-white/10 rounded-xl py-2.5 pl-10 pr-4 text-white focus:border-[#FF6B1A] outline-none"
@@ -69,6 +119,7 @@ export default function CustomerSignupPage() {
               <Mail className="absolute left-3 top-3 h-5 w-5 text-zinc-500" />
               <input
                 type="email"
+                required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 className="w-full bg-[#08080A] border border-white/10 rounded-xl py-2.5 pl-10 pr-4 text-white focus:border-[#FF6B1A] outline-none"
@@ -83,6 +134,8 @@ export default function CustomerSignupPage() {
               <Lock className="absolute left-3 top-3 h-5 w-5 text-zinc-500" />
               <input
                 type="password"
+                required
+                minLength={6}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 className="w-full bg-[#08080A] border border-white/10 rounded-xl py-2.5 pl-10 pr-4 text-white focus:border-[#FF6B1A] outline-none"
@@ -93,9 +146,10 @@ export default function CustomerSignupPage() {
 
           <button
             type="submit"
-            className="w-full flex items-center justify-center gap-2 bg-[#FF6B1A] text-black py-3 rounded-full font-semibold hover:bg-[#FF7E38] transition mt-6"
+            disabled={loading}
+            className="w-full flex items-center justify-center gap-2 bg-[#FF6B1A] text-black py-3 rounded-full font-semibold hover:bg-[#FF7E38] transition mt-6 disabled:opacity-50"
           >
-            Create Account
+            {loading ? "Creating account..." : "Create Account"}
             <ArrowRight className="h-4 w-4" />
           </button>
         </form>
