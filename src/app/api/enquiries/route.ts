@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdminSession } from "@/lib/auth";
 import { createEnquiry, listEnquiries, updateEnquiryStatus } from "@/lib/db";
+import { isRateLimited } from "@/lib/rate-limit";
 import { isValidEmail, isValidIndianPhone } from "@/lib/format";
 
 export async function GET() {
@@ -14,6 +15,9 @@ export async function GET() {
 
 export async function POST(request: NextRequest) {
   try {
+    if (await isRateLimited(request, "enquiry", 5, 60)) {
+      return NextResponse.json({ error: "Too many messages. Please try again later." }, { status: 429 });
+    }
     const body = await request.json();
     const type = body?.type === "workshop" ? "workshop" : "contact";
     const institutionName = String(body?.institutionName || "").trim();

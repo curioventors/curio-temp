@@ -57,12 +57,11 @@ export interface GalleryItem {
   createdAt: string;
 }
 
-export type PaymentMethod = "razorpay_upi" | "cod";
+export type PaymentMethod = "razorpay_upi";
 export type PaymentStatus =
   | "pending_gateway"
   | "awaiting_verification"
   | "paid"
-  | "cod_pending"
   | "failed";
 export type OrderStatus =
   | "placed"
@@ -152,7 +151,6 @@ export interface ContactConfig {
 }
 
 export interface StoreConfig {
-  codEnabled: boolean;
   flatShippingInr: number;
   freeShippingThresholdInr: number;
   upiIdPlaceholder?: string;

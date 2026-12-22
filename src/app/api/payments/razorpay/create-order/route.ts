@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { attachRazorpayOrder, getOrderByNumber } from "@/lib/db";
-import { createRazorpayOrder } from "@/lib/razorpay";
+import { createRazorpayOrder, getRazorpayStatus } from "@/lib/razorpay";
 
 export async function POST(request: NextRequest) {
   try {
@@ -20,6 +20,23 @@ export async function POST(request: NextRequest) {
         { error: "Order payment method is not Razorpay/UPI." },
         { status: 400 }
       );
+    }
+
+    if (order.paymentStatus === "paid") {
+      return NextResponse.json({ error: "This order is already paid." }, { status: 409 });
+    }
+
+    // Reuse the gateway order on a retry, so an earlier payment still matches.
+    const status = getRazorpayStatus();
+    if (order.razorpayOrderId && status.configured) {
+      return NextResponse.json({
+        configured: true,
+        orderNumber: order.orderNumber,
+        razorpayOrderId: order.razorpayOrderId,
+        amountPaise: Math.round(order.totalInr * 100),
+        currency: "INR",
+        keyId: status.keyId,
+      });
     }
 
     const rzpResult = await createRazorpayOrder({

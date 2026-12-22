@@ -9,7 +9,7 @@ Built with Next.js (App Router), TypeScript, Tailwind CSS, Framer Motion, Node S
 - `/products` — Store with search, category filter, INR price slider, sorting
 - `/products/[slug]` — Product Details (gallery, specs, what's in the box, quantity selector, related products)
 - `/cart` — Shopping Cart
-- `/checkout` — Checkout (Indian address/PIN/phone validation, Razorpay/UPI & COD)
+- `/checkout` — Checkout (Indian address/PIN/phone validation, Razorpay/UPI)
 - `/order-confirmation` — Order Confirmation & Payment Status
 - `/orders` — Order History & Tracking
 - `/workshops` — Workshops + School/College Collaboration Enquiry Form

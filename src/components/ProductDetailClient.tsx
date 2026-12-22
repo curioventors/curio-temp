@@ -174,7 +174,7 @@ export function ProductDetailClient({
 
             <div className="flex items-center gap-2 text-xs text-zinc-400 pt-1">
               <ShieldCheck className="h-4 w-4 text-[#FF6B1A] shrink-0" />
-              <span>Supports UPI / Razorpay &amp; Cash on Delivery (when enabled)</span>
+              <span>Supports UPI / Razorpay</span>
             </div>
           </div>
 

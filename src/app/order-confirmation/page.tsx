@@ -8,6 +8,7 @@ import {
   ArrowRight,
 } from "lucide-react";
 import { getOrderByNumber } from "@/lib/db";
+import { canViewOrder } from "@/lib/customer";
 import { formatInr } from "@/lib/format";
 
 export const metadata: Metadata = {
@@ -22,7 +23,8 @@ export default async function OrderConfirmationPage({
   searchParams: Promise<{ order?: string; gateway?: string }>;
 }) {
   const sp = await searchParams;
-  const order = sp.order ? await getOrderByNumber(sp.order) : null;
+  const found = sp.order ? await getOrderByNumber(sp.order) : null;
+  const order = found && (await canViewOrder(found)) ? found : null;
 
   if (!order) {
     return (
@@ -33,7 +35,7 @@ export default async function OrderConfirmationPage({
             Order Not Found
           </h1>
           <p className="text-sm text-zinc-400">
-            Provide a valid order number or track your order history using your email or phone.
+            Provide a valid order number or track your order history by logging in.
           </p>
           <div className="flex justify-center gap-3 pt-2">
             <Link
@@ -55,7 +57,6 @@ export default async function OrderConfirmationPage({
   }
 
   const isPaid = order.paymentStatus === "paid";
-  const isCod = order.paymentStatus === "cod_pending";
   const isPendingGateway =
     order.paymentStatus === "pending_gateway" ||
     order.paymentStatus === "awaiting_verification";
@@ -67,12 +68,12 @@ export default async function OrderConfirmationPage({
           <div className="flex items-start gap-4">
             <div
               className={`rounded-2xl p-3 ${
-                isPaid || isCod
+                isPaid
                   ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
                   : "bg-amber-500/15 text-amber-400 border border-amber-500/30"
               }`}
             >
-              {isPaid || isCod ? (
+              {isPaid ? (
                 <CheckCircle2 className="h-7 w-7" />
               ) : (
                 <Clock className="h-7 w-7" />
@@ -85,8 +86,6 @@ export default async function OrderConfirmationPage({
               <h1 className="mt-1 font-display text-2xl font-bold text-white sm:text-3xl">
                 {isPaid
                   ? "Payment Verified & Order Confirmed"
-                  : isCod
-                  ? "Cash on Delivery Order Placed"
                   : "Order Recorded — Payment Pending"}
               </h1>
             </div>
@@ -134,7 +133,7 @@ export default async function OrderConfirmationPage({
             <div className="flex justify-between text-zinc-300">
               <span>Method</span>
               <span className="font-mono-tech uppercase">
-                {order.paymentMethod === "cod" ? "Cash on Delivery" : "Razorpay / UPI"}
+                Razorpay / UPI
               </span>
             </div>
             <div className="flex justify-between text-zinc-300">

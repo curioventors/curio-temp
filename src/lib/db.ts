@@ -819,10 +819,6 @@ export async function createOrderRecord(input: {
 
   const settings = await getSiteSettings();
 
-  if (input.paymentMethod === "cod" && !settings.store.codEnabled) {
-    return { error: "Cash on Delivery is currently disabled.", status: 400 };
-  }
-
   if (!input.items.length) {
     return { error: "Your cart is empty.", status: 400 };
   }
@@ -867,8 +863,7 @@ export async function createOrderRecord(input: {
   const orderNumber = `CV-${datePart}-${crypto.randomBytes(6).toString("hex").toUpperCase()}`;
   const now = new Date().toISOString();
 
-  const paymentStatus: PaymentStatus =
-    input.paymentMethod === "cod" ? "cod_pending" : "pending_gateway";
+  const paymentStatus: PaymentStatus = "pending_gateway";
 
   const { data, error } = await client
     .from("orders")
@@ -899,12 +894,6 @@ export async function createOrderRecord(input: {
     .select("*")
     .single();
   if (error) throw new Error(error.message);
-
-  if (input.paymentMethod === "cod") {
-    for (const item of verifiedItems) {
-      await decrementStock(client, item.productId, item.quantity);
-    }
-  }
 
   return { order: mapOrder(data as Record<string, unknown>) };
 }
@@ -1098,7 +1087,7 @@ export async function getSiteSettings(): Promise<SiteSettingsBundle> {
   }
 
   await ensureSeeded(client);
-  const { data, error } = await client.from("site_settings").select("key, value_json");
+  const { data, error } = await client.from("site_settings").select("key, value_json").not("key", "like", "rl:%");
   if (error) throw new Error(error.message);
 
   const map = new Map((data ?? []).map((r) => [String(r.key), r.value_json]));

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Script from "next/script";
@@ -10,7 +10,6 @@ import {
   CreditCard,
   Loader2,
   ShieldCheck,
-  Truck,
 } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 import {
@@ -49,17 +48,11 @@ export function CheckoutClient({
   const [state, setState] = useState("Maharashtra");
   const [pinCode, setPinCode] = useState("");
   const [notes, setNotes] = useState("");
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("razorpay_upi");
+  const paymentMethod: PaymentMethod = "razorpay_upi";
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [gatewayNotice, setGatewayNotice] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!initialStoreConfig.codEnabled && paymentMethod === "cod") {
-      setPaymentMethod("razorpay_upi");
-    }
-  }, [initialStoreConfig.codEnabled, paymentMethod]);
 
   const shippingInr =
     items.length === 0 || subtotalInr >= initialStoreConfig.freeShippingThresholdInr
@@ -122,12 +115,6 @@ export function CheckoutClient({
       }
 
       const order = orderData.order;
-
-      if (paymentMethod === "cod") {
-        clearCart();
-        router.push(`/order-confirmation?order=${encodeURIComponent(order.orderNumber)}`);
-        return;
-      }
 
       // Razorpay / UPI path
       const rzpRes = await fetch("/api/payments/razorpay/create-order", {
@@ -384,7 +371,7 @@ export function CheckoutClient({
                   type="radio"
                   name="paymentMethod"
                   checked={paymentMethod === "razorpay_upi"}
-                  onChange={() => setPaymentMethod("razorpay_upi")}
+                  readOnly
                   className="mt-1 accent-[#FF6B1A]"
                 />
                 <div className="flex-1">
@@ -402,36 +389,7 @@ export function CheckoutClient({
                 </div>
               </label>
 
-              {initialStoreConfig.codEnabled && (
-                <label
-                  className={`flex cursor-pointer items-start gap-3.5 rounded-2xl border p-4 transition ${
-                    paymentMethod === "cod"
-                      ? "border-[#FF6B1A] bg-[#FF6B1A]/10"
-                      : "border-white/10 bg-black/30 hover:border-white/25"
-                  }`}
-                >
-                  <input
-                    type="radio"
-                    name="paymentMethod"
-                    checked={paymentMethod === "cod"}
-                    onChange={() => setPaymentMethod("cod")}
-                    className="mt-1 accent-[#FF6B1A]"
-                  />
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2">
-                      <Truck className="h-4 w-4 text-[#FF6B1A]" />
-                      <span className="text-sm font-semibold text-white">
-                        Cash on Delivery (COD)
-                      </span>
-                    </div>
-                    <p className="mt-1 text-xs text-zinc-400">
-                      Pay in INR upon hardware kit delivery (subject to serviceability).
-                    </p>
-                  </div>
-                </label>
-              )}
-
-              {!razorpayConfigured && paymentMethod === "razorpay_upi" && (
+              {!razorpayConfigured && (
                 <div className="flex items-start gap-2.5 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-3.5 text-xs text-amber-200">
                   <AlertTriangle className="h-4 w-4 shrink-0 text-amber-400 mt-0.5" />
                   <span>
@@ -516,11 +474,6 @@ export function CheckoutClient({
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" />
                     Processing Order...
-                  </>
-                ) : paymentMethod === "cod" ? (
-                  <>
-                    Place Cash on Delivery Order
-                    <ArrowRight className="h-4 w-4" />
                   </>
                 ) : razorpayConfigured ? (
                   <>

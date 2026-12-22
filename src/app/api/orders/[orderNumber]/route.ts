@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { canViewOrder } from "@/lib/customer";
 import { requireAdminSession } from "@/lib/auth";
 import { getOrderByNumber, updateOrderStatus } from "@/lib/db";
 
@@ -8,7 +9,7 @@ export async function GET(
 ) {
   const { orderNumber } = await context.params;
   const order = await getOrderByNumber(orderNumber);
-  if (!order) {
+  if (!order || !(await canViewOrder(order))) {
     return NextResponse.json({ error: "Order not found." }, { status: 404 });
   }
   return NextResponse.json({ order });

@@ -1,43 +1,41 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentAdminSession } from "@/lib/auth";
 import { createOrderRecord, getOrderByNumber, listOrders } from "@/lib/db";
+import { canViewOrder, getCustomerEmail } from "@/lib/customer";
+import { isRateLimited } from "@/lib/rate-limit";
 import { isValidEmail, isValidIndianPhone, isValidPinCode } from "@/lib/format";
 
 export async function GET(request: NextRequest) {
   const sp = request.nextUrl.searchParams;
   const orderNumber = sp.get("orderNumber");
-  const email = sp.get("email");
-  const phone = sp.get("phone");
 
   if (orderNumber) {
     const order = await getOrderByNumber(orderNumber);
-    if (!order) {
-      return NextResponse.json({ error: "Order not found." }, { status: 404 });
+    if (!order || !(await canViewOrder(order))) {
+      return NextResponse.json(
+        { error: "Order not found. Log in with the email used for the order and try again." },
+        { status: 404 }
+      );
     }
     return NextResponse.json({ orders: [order] });
   }
 
-  if (email || phone) {
-    const orders = await listOrders({
-      email: email || undefined,
-      phone: phone || undefined,
-    });
-    return NextResponse.json({ orders });
+  if (!sp.get("mine") && (await getCurrentAdminSession())) {
+    return NextResponse.json({ orders: await listOrders() });
   }
 
-  const admin = await getCurrentAdminSession();
-  if (!admin) {
-    return NextResponse.json(
-      { error: "Provide orderNumber or email/phone to view your orders." },
-      { status: 401 }
-    );
+  const email = await getCustomerEmail();
+  if (!email) {
+    return NextResponse.json({ error: "Please log in to see your orders." }, { status: 401 });
   }
-
-  return NextResponse.json({ orders: await listOrders() });
+  return NextResponse.json({ orders: await listOrders({ email }) });
 }
 
 export async function POST(request: NextRequest) {
   try {
+    if (await isRateLimited(request, "order", 10, 60)) {
+      return NextResponse.json({ error: "Too many orders. Please try again later." }, { status: 429 });
+    }
     const body = await request.json();
 
     const customerName = String(body.customerName || "").trim();
@@ -47,7 +45,7 @@ export async function POST(request: NextRequest) {
     const city = String(body.city || "").trim();
     const state = String(body.state || "").trim();
     const pinCode = String(body.pinCode || "").trim();
-    const paymentMethod = body.paymentMethod === "cod" ? "cod" : "razorpay_upi";
+    const paymentMethod = "razorpay_upi" as const;
 
     if (customerName.length < 2) {
       return NextResponse.json({ error: "Please enter customer full name." }, { status: 400 });

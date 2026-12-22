@@ -1293,21 +1293,6 @@ export function AdminDashboardClient({
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-4">
-              <label className="inline-flex items-center gap-2 text-xs text-zinc-200">
-                <input
-                  type="checkbox"
-                  checked={settings.store.codEnabled}
-                  onChange={(e) =>
-                    setSettings({
-                      ...settings,
-                      store: { ...settings.store, codEnabled: e.target.checked },
-                    })
-                  }
-                  className="accent-[#FF6B1A]"
-                />
-                Enable Cash on Delivery (COD) at Checkout
-              </label>
-
               <button
                 type="button"
                 onClick={() => handleSaveSettingsKey("store", settings.store)}

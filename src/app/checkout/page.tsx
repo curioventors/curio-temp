@@ -5,7 +5,7 @@ import { CheckoutClient } from "@/components/CheckoutClient";
 
 export const metadata: Metadata = {
   title: "Checkout",
-  description: "Complete your CurioVentors order in INR with UPI/Razorpay or Cash on Delivery.",
+  description: "Complete your CurioVentors order in INR with UPI/Razorpay.",
 };
 
 export const dynamic = "force-dynamic";

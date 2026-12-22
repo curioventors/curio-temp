@@ -392,7 +392,6 @@ export const DEFAULT_SITE_SETTINGS: SiteSettingsBundle = {
     isPlaceholder: true,
   },
   store: {
-    codEnabled: process.env.NEXT_PUBLIC_ENABLE_COD !== "false",
     flatShippingInr: Number(process.env.SHIPPING_FLAT_RATE_INR || 99),
     freeShippingThresholdInr: Number(process.env.FREE_SHIPPING_THRESHOLD_INR || 1999),
     upiIdPlaceholder: "",

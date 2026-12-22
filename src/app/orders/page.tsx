@@ -9,25 +9,19 @@ import { PageShell } from "@/components/motion/MotionPrimitives";
 function OrdersContent() {
   const sp = useSearchParams();
   const [orderNumber, setOrderNumber] = useState(sp.get("orderNumber") || "");
-  const [email, setEmail] = useState("");
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [searched, setSearched] = useState(false);
-  const lookup = async (params: { orderNumber?: string; email?: string }) => {
+  const lookup = async (number: string) => {
     setLoading(true);
     setError(null);
     setSearched(true);
     try {
-      const qs = new URLSearchParams();
-      if (params.orderNumber?.trim()) qs.set("orderNumber", params.orderNumber.trim());
-      else if (params.email?.trim()) qs.set("email", params.email.trim());
-      else {
-        setError("Enter an Order Number or Email address.");
-        setLoading(false);
-        return;
-      }
-      const res = await fetch(`/api/orders?${qs.toString()}`);
+      const qs = number.trim()
+        ? `orderNumber=${encodeURIComponent(number.trim())}`
+        : "mine=1";
+      const res = await fetch(`/api/orders?${qs}`);
       const data = await res.json();
       if (!res.ok) {
         setOrders([]);
@@ -41,16 +35,16 @@ function OrdersContent() {
       setLoading(false);
     }
   };
+  // Shows the order from the link, or the signed-in customer's own orders.
   useEffect(() => {
-    const initial = sp.get("orderNumber");
-    if (initial) {
-      lookup({ orderNumber: initial });
-    }
+    lookup(sp.get("orderNumber") || "");
   }, [sp]);
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    lookup({ orderNumber, email });
+    lookup(orderNumber);
   };
+
   return (
     <PageShell className="mx-auto max-w-5xl px-4 py-12 sm:px-6 lg:px-8">
       <div className="space-y-3">
@@ -61,7 +55,7 @@ function OrdersContent() {
           Track Your CurioVentors Order
         </h1>
         <p className="text-sm text-zinc-400">
-          Look up live order status and payment confirmation by Order Number or Customer Email.
+          Look up live order status and payment confirmation by Order Number, or log in to see all your orders.
         </p>
       </div>
       <form
@@ -72,15 +66,8 @@ function OrdersContent() {
           type="text"
           value={orderNumber}
           onChange={(e) => setOrderNumber(e.target.value)}
-          placeholder="Order Number (e.g. CV-20261212-A1B2)"
-          className="sm:col-span-5 rounded-full border border-white/10 bg-black/50 px-4 py-3 text-sm font-mono-tech text-white placeholder:text-zinc-600 focus:border-[#FF6B1A] focus:outline-none"
-        />
-        <input
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          placeholder="Or Customer Email"
-          className="sm:col-span-4 rounded-full border border-white/10 bg-black/50 px-4 py-3 text-sm text-white placeholder:text-zinc-600 focus:border-[#FF6B1A] focus:outline-none"
+          placeholder="Order Number (e.g. CV-20261212-A1B2C3D4E5F6)"
+          className="sm:col-span-9 rounded-full border border-white/10 bg-black/50 px-4 py-3 text-sm font-mono-tech text-white placeholder:text-zinc-600 focus:border-[#FF6B1A] focus:outline-none"
         />
         <button
           type="submit"

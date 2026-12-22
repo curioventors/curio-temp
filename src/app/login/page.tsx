@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { Mail, Lock, ArrowRight, Chrome } from "lucide-react";
 import Link from "next/link";
@@ -30,6 +30,19 @@ export default function CustomerLoginPage() {
     }
     window.location.href = "/";
   };
+  const [signedInAs, setSignedInAs] = useState<string | null>(null);
+
+  useEffect(() => {
+    getSupabaseBrowserClient()
+      ?.auth.getUser()
+      .then(({ data }) => setSignedInAs(data.user?.email ?? null));
+  }, []);
+
+  const handleSignOut = async () => {
+    await getSupabaseBrowserClient()?.auth.signOut();
+    setSignedInAs(null);
+  };
+
   const handleGoogleLogin = async () => {
     setError(null);
     const supabase = getSupabaseBrowserClient();
@@ -54,6 +67,14 @@ export default function CustomerLoginPage() {
       >
         <h1 className="text-2xl font-display font-bold text-white mb-2">Welcome Back</h1>
         <p className="text-zinc-400 mb-8">Sign in to view your orders and shop faster.</p>
+        {signedInAs && (
+          <div className="mb-6 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200">
+            Signed in as {signedInAs}.{" "}
+            <a href="/orders" className="underline">My orders</a>{" · "}
+            <button type="button" onClick={handleSignOut} className="underline">Sign out</button>
+          </div>
+        )}
+
         {error && (
           <div className="mb-6 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-200">
             {error}

@@ -118,3 +118,7 @@ alter table public.gallery_items enable row level security;
 alter table public.orders enable row level security;
 alter table public.enquiries enable row level security;
 alter table public.site_settings enable row level security;
+
+-- Let the website's server (service role) use the tables.
+grant usage on schema public to service_role;
+grant select, insert, update, delete on all tables in schema public to service_role;

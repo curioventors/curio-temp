@@ -4,9 +4,16 @@ import {
   signAdminToken,
   verifyAdminCredentials,
 } from "@/lib/auth";
+import { isRateLimited } from "@/lib/rate-limit";
 
 export async function POST(request: NextRequest) {
   try {
+    if (await isRateLimited(request, "admin-login", 5, 15)) {
+      return NextResponse.json(
+        { error: "Too many attempts. Try again in 15 minutes." },
+        { status: 429 }
+      );
+    }
     const body = await request.json();
     const email = String(body?.email || "");
     const password = String(body?.password || "");

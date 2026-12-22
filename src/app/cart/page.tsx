@@ -11,7 +11,6 @@ export default function CartPage() {
   const { items, subtotalInr, updateQuantity, removeItem, clearCart, hydrated } =
     useCart();
   const [storeConfig, setStoreConfig] = useState<StoreConfig>({
-    codEnabled: true,
     flatShippingInr: 99,
     freeShippingThresholdInr: 1999,
   });
