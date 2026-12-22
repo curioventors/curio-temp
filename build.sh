@@ -1,2 +1,2 @@
-npm run build:cf
+npx @cloudflare/next-on-pages
 rm -rf .next/cache
