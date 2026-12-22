@@ -4,13 +4,7 @@ import React, { useState } from "react";
 import { motion } from "framer-motion";
 import { Mail, Lock, ArrowRight, Chrome, User } from "lucide-react";
 import Link from "next/link";
-
-export default function CustomerSignupPage() {
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-
-  import { supabase } from "@/lib/supabase-client";
+import { supabase } from "@/lib/supabase-client";
 
 export default function CustomerSignupPage() {
   const [name, setName] = useState("");
