@@ -1,23 +1,14 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import { motion } from "framer-motion";
 import { Mail, Lock, ArrowRight, Chrome } from "lucide-react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase-client";
 
 export default function CustomerLoginPage() {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [loading, setLoading] = useState(false);
-
   const handleEmailLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    setLoading(true);
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) alert(error.message);
-    else window.location.href = "/";
-    setLoading(false);
   };
 
   const handleGoogleLogin = async () => {
@@ -57,8 +48,6 @@ export default function CustomerLoginPage() {
             <label className="block text-sm font-medium text-zinc-300 mb-1.5">Email</label>
             <input
               type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
               className="w-full bg-[#08080A] border border-white/10 rounded-xl py-2.5 px-4 text-white focus:border-[#FF6B1A] outline-none"
               placeholder="name@example.com"
             />
@@ -68,8 +57,6 @@ export default function CustomerLoginPage() {
             <label className="block text-sm font-medium text-zinc-300 mb-1.5">Password</label>
             <input
               type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
               className="w-full bg-[#08080A] border border-white/10 rounded-xl py-2.5 px-4 text-white focus:border-[#FF6B1A] outline-none"
               placeholder="••••••••"
             />
@@ -77,10 +64,9 @@ export default function CustomerLoginPage() {
 
           <button
             type="submit"
-            disabled={loading}
-            className="w-full flex items-center justify-center gap-2 bg-[#FF6B1A] text-black py-3 rounded-full font-semibold hover:bg-[#FF7E38] transition mt-6 disabled:opacity-50"
+            className="w-full flex items-center justify-center gap-2 bg-[#FF6B1A] text-black py-3 rounded-full font-semibold hover:bg-[#FF7E38] transition mt-6"
           >
-            {loading ? "Signing in..." : "Sign In"}
+            Sign In
             <ArrowRight className="h-4 w-4" />
           </button>
         </form>
