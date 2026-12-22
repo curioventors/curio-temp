@@ -10,7 +10,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "orderNumber is required." }, { status: 400 });
     }
 
-    const order = getOrderByNumber(orderNumber);
+    const order = await getOrderByNumber(orderNumber);
     if (!order) {
       return NextResponse.json({ error: "Order not found." }, { status: 404 });
     }
@@ -45,7 +45,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    attachRazorpayOrder(order.orderNumber, rzpResult.razorpayOrderId);
+    await attachRazorpayOrder(order.orderNumber, rzpResult.razorpayOrderId);
 
     return NextResponse.json({
       configured: true,

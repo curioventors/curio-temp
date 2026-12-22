@@ -4,7 +4,7 @@ import { getSiteSettings, updateSiteSetting } from "@/lib/db";
 import type { SiteSettingsBundle } from "@/types";
 
 export async function GET() {
-  return NextResponse.json({ settings: getSiteSettings() });
+  return NextResponse.json({ settings: await getSiteSettings() });
 }
 
 export async function PATCH(request: NextRequest) {
@@ -20,7 +20,7 @@ export async function PATCH(request: NextRequest) {
     if (!key || !["achievements", "homepage", "contact", "store"].includes(key)) {
       return NextResponse.json({ error: "Valid setting key is required." }, { status: 400 });
     }
-    const updated = updateSiteSetting(key, body.value);
+    const updated = await updateSiteSetting(key, body.value);
     return NextResponse.json({ settings: updated });
   } catch (error) {
     console.error("PATCH /api/settings error:", error);

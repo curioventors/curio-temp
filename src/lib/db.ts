@@ -1,7 +1,6 @@
-import fs from "fs";
-import path from "node:path";
 import crypto from "crypto";
-import { DatabaseSync } from "node:sqlite";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { getSupabaseAdminClient } from "./supabase";
 import {
   DEFAULT_CATEGORIES,
   DEFAULT_GALLERY_ITEMS,
@@ -30,254 +29,150 @@ import type {
   Workshop,
 } from "@/types";
 
-const globalForDb = globalThis as unknown as {
-  __curioDb?: DatabaseSync;
-  __curioDbSeeded?: boolean;
+const globalForSeed = globalThis as unknown as {
+  __curioSupabaseSeedPromise?: Promise<void>;
+  __curioSupabaseSeeded?: boolean;
 };
 
-function getDbPath(): string {
-  const configured = process.env.CURIO_DB_PATH?.trim();
-  if (configured) {
-    return path.isAbsolute(configured)
-      ? configured
-      : path.join(process.cwd(), configured);
+function requireSupabase(): SupabaseClient {
+  const client = getSupabaseAdminClient();
+  if (!client) {
+    throw new Error(
+      "SUPABASE_NOT_CONFIGURED: Set NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY."
+    );
   }
-  
-  // ALWAYS use /tmp on Vercel to avoid "unable to open database file" 
-  // and read-only file system errors.
-  return path.join("/tmp", "curioventors.db");
+  return client;
 }
 
-function getDb(): DatabaseSync {
-  if (!globalForDb.__curioDb) {
-    const dbPath = getDbPath();
-    const dir = path.dirname(dbPath);
-    if (!fs.existsSync(dir)) {
-      fs.mkdirSync(dir, { recursive: true });
-    }
-    const db = new DatabaseSync(dbPath);
-    db.exec("PRAGMA journal_mode = WAL;");
-    db.exec("PRAGMA foreign_keys = ON;");
-    initSchema(db);
-    globalForDb.__curioDb = db;
-  }
-  if (!globalForDb.__curioDbSeeded) {
-    seedIfEmpty(globalForDb.__curioDb);
-    globalForDb.__curioDbSeeded = true;
-  }
-  return globalForDb.__curioDb;
-}
+async function ensureSeeded(client: SupabaseClient): Promise<void> {
+  if (globalForSeed.__curioSupabaseSeeded) return;
+  if (!globalForSeed.__curioSupabaseSeedPromise) {
+    globalForSeed.__curioSupabaseSeedPromise = (async () => {
+      const now = new Date().toISOString();
 
-function initSchema(db: DatabaseSync): void {
-  db.exec(`
-    CREATE TABLE IF NOT EXISTS categories (
-      id TEXT PRIMARY KEY,
-      name TEXT NOT NULL,
-      slug TEXT NOT NULL UNIQUE,
-      description TEXT NOT NULL DEFAULT '',
-      sort_order INTEGER NOT NULL DEFAULT 0,
-      created_at TEXT NOT NULL
-    );
+      const { count: catCount, error: catErr } = await client
+        .from("categories")
+        .select("id", { count: "exact", head: true });
+      if (catErr) throw new Error(`Supabase categories check failed: ${catErr.message}`);
 
-    CREATE TABLE IF NOT EXISTS products (
-      id TEXT PRIMARY KEY,
-      slug TEXT NOT NULL UNIQUE,
-      name TEXT NOT NULL,
-      category_slug TEXT NOT NULL,
-      short_description TEXT NOT NULL,
-      description TEXT NOT NULL,
-      price_inr INTEGER NOT NULL,
-      stock INTEGER NOT NULL DEFAULT 0,
-      is_sample_data INTEGER NOT NULL DEFAULT 1,
-      featured INTEGER NOT NULL DEFAULT 0,
-      images_json TEXT NOT NULL DEFAULT '[]',
-      specs_json TEXT NOT NULL DEFAULT '[]',
-      in_the_box_json TEXT NOT NULL DEFAULT '[]',
-      created_at TEXT NOT NULL,
-      updated_at TEXT NOT NULL,
-      FOREIGN KEY (category_slug) REFERENCES categories(slug) ON UPDATE CASCADE
-    );
+      if ((catCount ?? 0) === 0) {
+        const { error } = await client.from("categories").insert(
+          DEFAULT_CATEGORIES.map((c) => ({
+            id: crypto.randomUUID(),
+            name: c.name,
+            slug: c.slug,
+            description: c.description,
+            sort_order: c.sortOrder,
+            created_at: now,
+          }))
+        );
+        if (error) throw new Error(`Failed seeding categories: ${error.message}`);
+      }
 
-    CREATE TABLE IF NOT EXISTS workshops (
-      id TEXT PRIMARY KEY,
-      slug TEXT NOT NULL UNIQUE,
-      title TEXT NOT NULL,
-      category TEXT NOT NULL,
-      description TEXT NOT NULL,
-      skills_json TEXT NOT NULL DEFAULT '[]',
-      duration TEXT NOT NULL,
-      age_group TEXT NOT NULL,
-      banner_url TEXT,
-      is_featured INTEGER NOT NULL DEFAULT 1,
-      sort_order INTEGER NOT NULL DEFAULT 0,
-      updated_at TEXT NOT NULL
-    );
+      const { count: prodCount, error: prodErr } = await client
+        .from("products")
+        .select("id", { count: "exact", head: true });
+      if (prodErr) throw new Error(`Supabase products check failed: ${prodErr.message}`);
 
-    CREATE TABLE IF NOT EXISTS gallery_items (
-      id TEXT PRIMARY KEY,
-      title TEXT NOT NULL,
-      caption TEXT NOT NULL DEFAULT '',
-      event_category TEXT NOT NULL,
-      image_url TEXT,
-      is_placeholder INTEGER NOT NULL DEFAULT 1,
-      sort_order INTEGER NOT NULL DEFAULT 0,
-      created_at TEXT NOT NULL
-    );
+      if ((prodCount ?? 0) === 0) {
+        const { error } = await client.from("products").insert(
+          DEFAULT_PRODUCTS.map((p) => ({
+            id: crypto.randomUUID(),
+            slug: p.slug,
+            name: p.name,
+            category_slug: p.categorySlug,
+            short_description: p.shortDescription,
+            description: p.description,
+            price_inr: p.priceInr,
+            stock: p.stock,
+            is_sample_data: p.isSampleData,
+            featured: p.featured,
+            images_json: p.images,
+            specs_json: p.specs,
+            in_the_box_json: p.inTheBox,
+            created_at: now,
+            updated_at: now,
+          }))
+        );
+        if (error) throw new Error(`Failed seeding products: ${error.message}`);
+      }
 
-    CREATE TABLE IF NOT EXISTS orders (
-      id TEXT PRIMARY KEY,
-      order_number TEXT NOT NULL UNIQUE,
-      customer_name TEXT NOT NULL,
-      phone TEXT NOT NULL,
-      email TEXT NOT NULL,
-      address TEXT NOT NULL,
-      city TEXT NOT NULL,
-      state TEXT NOT NULL,
-      pin_code TEXT NOT NULL,
-      payment_method TEXT NOT NULL,
-      payment_status TEXT NOT NULL,
-      order_status TEXT NOT NULL,
-      subtotal_inr INTEGER NOT NULL,
-      shipping_inr INTEGER NOT NULL,
-      total_inr INTEGER NOT NULL,
-      razorpay_order_id TEXT,
-      razorpay_payment_id TEXT,
-      razorpay_signature TEXT,
-      items_json TEXT NOT NULL DEFAULT '[]',
-      notes TEXT NOT NULL DEFAULT '',
-      created_at TEXT NOT NULL,
-      updated_at TEXT NOT NULL
-    );
+      const { count: workshopCount, error: workshopErr } = await client
+        .from("workshops")
+        .select("id", { count: "exact", head: true });
+      if (workshopErr) throw new Error(`Supabase workshops check failed: ${workshopErr.message}`);
 
-    CREATE TABLE IF NOT EXISTS enquiries (
-      id TEXT PRIMARY KEY,
-      type TEXT NOT NULL,
-      institution_name TEXT NOT NULL DEFAULT '',
-      contact_person TEXT NOT NULL,
-      email TEXT NOT NULL,
-      phone TEXT NOT NULL,
-      workshop_interest TEXT NOT NULL DEFAULT '',
-      message TEXT NOT NULL,
-      status TEXT NOT NULL DEFAULT 'new',
-      created_at TEXT NOT NULL
-    );
+      if ((workshopCount ?? 0) === 0) {
+        const { error } = await client.from("workshops").insert(
+          DEFAULT_WORKSHOPS.map((w) => ({
+            id: crypto.randomUUID(),
+            slug: w.slug,
+            title: w.title,
+            category: w.category,
+            description: w.description,
+            skills_json: w.skills,
+            duration: w.duration,
+            age_group: w.ageGroup,
+            banner_url: w.bannerUrl,
+            is_featured: w.isFeatured,
+            sort_order: w.sortOrder,
+            updated_at: now,
+          }))
+        );
+        if (error) throw new Error(`Failed seeding workshops: ${error.message}`);
+      }
 
-    CREATE TABLE IF NOT EXISTS site_settings (
-      key TEXT PRIMARY KEY,
-      value_json TEXT NOT NULL,
-      updated_at TEXT NOT NULL
-    );
-  `);
-}
+      const { count: galleryCount, error: galleryErr } = await client
+        .from("gallery_items")
+        .select("id", { count: "exact", head: true });
+      if (galleryErr) throw new Error(`Supabase gallery check failed: ${galleryErr.message}`);
 
-function seedIfEmpty(db: DatabaseSync): void {
-  const now = new Date().toISOString();
+      if ((galleryCount ?? 0) === 0) {
+        const { error } = await client.from("gallery_items").insert(
+          DEFAULT_GALLERY_ITEMS.map((g) => ({
+            id: crypto.randomUUID(),
+            title: g.title,
+            caption: g.caption,
+            event_category: g.eventCategory,
+            image_url: g.imageUrl,
+            is_placeholder: g.isPlaceholder,
+            sort_order: g.sortOrder,
+            created_at: now,
+          }))
+        );
+        if (error) throw new Error(`Failed seeding gallery_items: ${error.message}`);
+      }
 
-  const catCount = (db.prepare("SELECT COUNT(*) as c FROM categories").get() as { c: number }).c;
-  if (catCount === 0) {
-    const insertCat = db.prepare(
-      "INSERT INTO categories (id, name, slug, description, sort_order, created_at) VALUES (?, ?, ?, ?, ?, ?)"
-    );
-    for (const c of DEFAULT_CATEGORIES) {
-      insertCat.run(crypto.randomUUID(), c.name, c.slug, c.description, c.sortOrder, now);
-    }
-  }
-
-  const prodCount = (db.prepare("SELECT COUNT(*) as c FROM products").get() as { c: number }).c;
-  if (prodCount === 0) {
-    const insertProd = db.prepare(
-      `INSERT INTO products (
-        id, slug, name, category_slug, short_description, description,
-        price_inr, stock, is_sample_data, featured, images_json, specs_json,
-        in_the_box_json, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-    );
-    for (const p of DEFAULT_PRODUCTS) {
-      insertProd.run(
-        crypto.randomUUID(),
-        p.slug,
-        p.name,
-        p.categorySlug,
-        p.shortDescription,
-        p.description,
-        p.priceInr,
-        p.stock,
-        p.isSampleData ? 1 : 0,
-        p.featured ? 1 : 0,
-        JSON.stringify(p.images),
-        JSON.stringify(p.specs),
-        JSON.stringify(p.inTheBox),
-        now,
-        now
+      const { error: settingsErr } = await client.from("site_settings").upsert(
+        [
+          { key: "achievements", value_json: DEFAULT_SITE_SETTINGS.achievements, updated_at: now },
+          { key: "homepage", value_json: DEFAULT_SITE_SETTINGS.homepage, updated_at: now },
+          { key: "contact", value_json: DEFAULT_SITE_SETTINGS.contact, updated_at: now },
+          { key: "store", value_json: DEFAULT_SITE_SETTINGS.store, updated_at: now },
+        ],
+        { onConflict: "key", ignoreDuplicates: true }
       );
-    }
-  }
+      if (settingsErr) throw new Error(`Failed seeding site_settings: ${settingsErr.message}`);
 
-  const workshopCount = (db.prepare("SELECT COUNT(*) as c FROM workshops").get() as { c: number }).c;
-  if (workshopCount === 0) {
-    const insertWorkshop = db.prepare(
-      `INSERT INTO workshops (
-        id, slug, title, category, description, skills_json,
-        duration, age_group, banner_url, is_featured, sort_order, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-    );
-    for (const w of DEFAULT_WORKSHOPS) {
-      insertWorkshop.run(
-        crypto.randomUUID(),
-        w.slug,
-        w.title,
-        w.category,
-        w.description,
-        JSON.stringify(w.skills),
-        w.duration,
-        w.ageGroup,
-        w.bannerUrl,
-        w.isFeatured ? 1 : 0,
-        w.sortOrder,
-        now
-      );
-    }
+      globalForSeed.__curioSupabaseSeeded = true;
+    })().catch((err) => {
+      globalForSeed.__curioSupabaseSeedPromise = undefined;
+      throw err;
+    });
   }
-
-  const galleryCount = (db.prepare("SELECT COUNT(*) as c FROM gallery_items").get() as { c: number }).c;
-  if (galleryCount === 0) {
-    const insertGallery = db.prepare(
-      `INSERT INTO gallery_items (
-        id, title, caption, event_category, image_url, is_placeholder, sort_order, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
-    );
-    for (const g of DEFAULT_GALLERY_ITEMS) {
-      insertGallery.run(
-        crypto.randomUUID(),
-        g.title,
-        g.caption,
-        g.eventCategory,
-        g.imageUrl,
-        g.isPlaceholder ? 1 : 0,
-        g.sortOrder,
-        now
-      );
-    }
-  }
-
-  const upsertSetting = db.prepare(
-    `INSERT INTO site_settings (key, value_json, updated_at)
-     VALUES (?, ?, ?)
-     ON CONFLICT(key) DO NOTHING`
-  );
-  upsertSetting.run("achievements", JSON.stringify(DEFAULT_SITE_SETTINGS.achievements), now);
-  upsertSetting.run("homepage", JSON.stringify(DEFAULT_SITE_SETTINGS.homepage), now);
-  upsertSetting.run("contact", JSON.stringify(DEFAULT_SITE_SETTINGS.contact), now);
-  upsertSetting.run("store", JSON.stringify(DEFAULT_SITE_SETTINGS.store), now);
+  await globalForSeed.__curioSupabaseSeedPromise;
 }
 
-function safeJsonParse<T>(raw: string | null | undefined, fallback: T): T {
-  if (!raw) return fallback;
-  try {
-    return JSON.parse(raw) as T;
-  } catch {
-    return fallback;
+function parseJsonb<T>(raw: unknown, fallback: T): T {
+  if (raw === null || raw === undefined) return fallback;
+  if (typeof raw === "string") {
+    try {
+      return JSON.parse(raw) as T;
+    } catch {
+      return fallback;
+    }
   }
+  return raw as T;
 }
 
 function mapCategory(row: Record<string, unknown>): Category {
@@ -292,21 +187,26 @@ function mapCategory(row: Record<string, unknown>): Category {
 }
 
 function mapProduct(row: Record<string, unknown>): Product {
+  const joinedCategory = row.categories as { name?: string } | null | undefined;
   return {
     id: String(row.id),
     slug: String(row.slug),
     name: String(row.name),
     categorySlug: String(row.category_slug),
-    categoryName: row.category_name ? String(row.category_name) : undefined,
+    categoryName: joinedCategory?.name
+      ? String(joinedCategory.name)
+      : row.category_name
+      ? String(row.category_name)
+      : undefined,
     shortDescription: String(row.short_description),
     description: String(row.description),
     priceInr: Number(row.price_inr),
     stock: Number(row.stock),
     isSampleData: Boolean(row.is_sample_data),
     featured: Boolean(row.featured),
-    images: safeJsonParse<string[]>(String(row.images_json), []),
-    specs: safeJsonParse<ProductSpec[]>(String(row.specs_json), []),
-    inTheBox: safeJsonParse<string[]>(String(row.in_the_box_json), []),
+    images: parseJsonb<string[]>(row.images_json, []),
+    specs: parseJsonb<ProductSpec[]>(row.specs_json, []),
+    inTheBox: parseJsonb<string[]>(row.in_the_box_json, []),
     createdAt: String(row.created_at),
     updatedAt: String(row.updated_at),
   };
@@ -319,7 +219,7 @@ function mapWorkshop(row: Record<string, unknown>): Workshop {
     title: String(row.title),
     category: String(row.category),
     description: String(row.description),
-    skills: safeJsonParse<string[]>(String(row.skills_json), []),
+    skills: parseJsonb<string[]>(row.skills_json, []),
     duration: String(row.duration),
     ageGroup: String(row.age_group),
     bannerUrl: row.banner_url ? String(row.banner_url) : null,
@@ -362,7 +262,7 @@ function mapOrder(row: Record<string, unknown>): Order {
     razorpayOrderId: row.razorpay_order_id ? String(row.razorpay_order_id) : null,
     razorpayPaymentId: row.razorpay_payment_id ? String(row.razorpay_payment_id) : null,
     razorpaySignature: row.razorpay_signature ? String(row.razorpay_signature) : null,
-    items: safeJsonParse<OrderItem[]>(String(row.items_json), []),
+    items: parseJsonb<OrderItem[]>(row.items_json, []),
     notes: String(row.notes ?? ""),
     createdAt: String(row.created_at),
     updatedAt: String(row.updated_at),
@@ -385,130 +285,194 @@ function mapEnquiry(row: Record<string, unknown>): Enquiry {
 }
 
 export function slugify(input: string): string {
-  return input
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "") || `item-${Date.now()}`;
+  return (
+    input
+      .toLowerCase()
+      .trim()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "") || `item-${Date.now()}`
+  );
 }
 
 // =============================================================================
 // CATEGORIES
 // =============================================================================
-export function listCategories(): Category[] {
-  const db = getDb();
-  const rows = db
-    .prepare("SELECT * FROM categories ORDER BY sort_order ASC, name ASC")
-    .all() as Record<string, unknown>[];
-  return rows.map(mapCategory);
+export async function listCategories(): Promise<Category[]> {
+  const client = getSupabaseAdminClient();
+  if (!client) {
+    const now = new Date().toISOString();
+    return DEFAULT_CATEGORIES.map((c, idx) => ({
+      ...c,
+      id: `default-cat-${idx}`,
+      createdAt: now,
+    }));
+  }
+  await ensureSeeded(client);
+  const { data, error } = await client
+    .from("categories")
+    .select("*")
+    .order("sort_order", { ascending: true })
+    .order("name", { ascending: true });
+  if (error) throw new Error(error.message);
+  return (data ?? []).map((row) => mapCategory(row as Record<string, unknown>));
 }
 
-export function createCategory(input: {
+export async function createCategory(input: {
   name: string;
   slug?: string;
   description?: string;
-}): Category {
-  const db = getDb();
+}): Promise<Category> {
+  const client = requireSupabase();
+  await ensureSeeded(client);
   const id = crypto.randomUUID();
   const slug = slugify(input.slug || input.name);
   const now = new Date().toISOString();
-  const maxOrder = (
-    db.prepare("SELECT COALESCE(MAX(sort_order), 0) as m FROM categories").get() as { m: number }
-  ).m;
-  db.prepare(
-    "INSERT INTO categories (id, name, slug, description, sort_order, created_at) VALUES (?, ?, ?, ?, ?, ?)"
-  ).run(id, input.name.trim(), slug, (input.description || "").trim(), maxOrder + 1, now);
-  return mapCategory(
-    db.prepare("SELECT * FROM categories WHERE id = ?").get(id) as Record<string, unknown>
-  );
+
+  const { data: maxRows } = await client
+    .from("categories")
+    .select("sort_order")
+    .order("sort_order", { ascending: false })
+    .limit(1);
+  const maxOrder = maxRows?.[0]?.sort_order ?? 0;
+
+  const { data, error } = await client
+    .from("categories")
+    .insert({
+      id,
+      name: input.name.trim(),
+      slug,
+      description: (input.description || "").trim(),
+      sort_order: Number(maxOrder) + 1,
+      created_at: now,
+    })
+    .select("*")
+    .single();
+  if (error) throw new Error(error.message);
+  return mapCategory(data as Record<string, unknown>);
 }
 
-export function deleteCategory(id: string): void {
-  const db = getDb();
-  db.prepare("DELETE FROM categories WHERE id = ?").run(id);
+export async function deleteCategory(id: string): Promise<void> {
+  const client = requireSupabase();
+  const { error } = await client.from("categories").delete().eq("id", id);
+  if (error) throw new Error(error.message);
 }
 
 // =============================================================================
 // PRODUCTS
 // =============================================================================
-export function listProducts(filters?: {
+export async function listProducts(filters?: {
   search?: string;
   category?: string;
   minPrice?: number;
   maxPrice?: number;
   sort?: "newest" | "price_asc" | "price_desc";
   featuredOnly?: boolean;
-}): Product[] {
-  const db = getDb();
-  const conditions: string[] = [];
-  const params: (string | number)[] = [];
+}): Promise<Product[]> {
+  const client = getSupabaseAdminClient();
+  if (!client) {
+    const now = new Date().toISOString();
+    const categoryMap = new Map(DEFAULT_CATEGORIES.map((c) => [c.slug, c.name]));
+    let items: Product[] = DEFAULT_PRODUCTS.map((p, idx) => ({
+      ...p,
+      id: `default-prod-${idx}`,
+      categoryName: categoryMap.get(p.categorySlug),
+      createdAt: now,
+      updatedAt: now,
+    }));
+    if (filters?.category && filters.category !== "all") {
+      items = items.filter((p) => p.categorySlug === filters.category);
+    }
+    if (filters?.search?.trim()) {
+      const term = filters.search.trim().toLowerCase();
+      items = items.filter(
+        (p) =>
+          p.name.toLowerCase().includes(term) ||
+          p.shortDescription.toLowerCase().includes(term) ||
+          p.description.toLowerCase().includes(term)
+      );
+    }
+    if (typeof filters?.minPrice === "number" && !Number.isNaN(filters.minPrice)) {
+      items = items.filter((p) => p.priceInr >= filters.minPrice!);
+    }
+    if (typeof filters?.maxPrice === "number" && !Number.isNaN(filters.maxPrice)) {
+      items = items.filter((p) => p.priceInr <= filters.maxPrice!);
+    }
+    if (filters?.featuredOnly) {
+      items = items.filter((p) => p.featured);
+    }
+    if (filters?.sort === "price_asc") items.sort((a, b) => a.priceInr - b.priceInr);
+    if (filters?.sort === "price_desc") items.sort((a, b) => b.priceInr - a.priceInr);
+    return items;
+  }
+
+  await ensureSeeded(client);
+  let query = client.from("products").select("*, categories(name)");
 
   if (filters?.category && filters.category !== "all") {
-    conditions.push("p.category_slug = ?");
-    params.push(filters.category);
+    query = query.eq("category_slug", filters.category);
   }
   if (filters?.search?.trim()) {
-    conditions.push(
-      "(LOWER(p.name) LIKE ? OR LOWER(p.short_description) LIKE ? OR LOWER(p.description) LIKE ?)"
+    const safeTerm = filters.search.trim().replace(/[,%]/g, " ");
+    query = query.or(
+      `name.ilike.%${safeTerm}%,short_description.ilike.%${safeTerm}%,description.ilike.%${safeTerm}%`
     );
-    const term = `%${filters.search.trim().toLowerCase()}%`;
-    params.push(term, term, term);
   }
   if (typeof filters?.minPrice === "number" && !Number.isNaN(filters.minPrice)) {
-    conditions.push("p.price_inr >= ?");
-    params.push(filters.minPrice);
+    query = query.gte("price_inr", filters.minPrice);
   }
   if (typeof filters?.maxPrice === "number" && !Number.isNaN(filters.maxPrice)) {
-    conditions.push("p.price_inr <= ?");
-    params.push(filters.maxPrice);
+    query = query.lte("price_inr", filters.maxPrice);
   }
   if (filters?.featuredOnly) {
-    conditions.push("p.featured = 1");
+    query = query.eq("featured", true);
   }
 
-  let orderBy = "p.created_at DESC";
-  if (filters?.sort === "price_asc") orderBy = "p.price_inr ASC";
-  if (filters?.sort === "price_desc") orderBy = "p.price_inr DESC";
+  if (filters?.sort === "price_asc") {
+    query = query.order("price_inr", { ascending: true });
+  } else if (filters?.sort === "price_desc") {
+    query = query.order("price_inr", { ascending: false });
+  } else {
+    query = query.order("created_at", { ascending: false });
+  }
 
-  const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
-  const sql = `
-    SELECT p.*, c.name as category_name
-    FROM products p
-    LEFT JOIN categories c ON c.slug = p.category_slug
-    ${whereClause}
-    ORDER BY ${orderBy}
-  `;
-  const rows = db.prepare(sql).all(...params) as Record<string, unknown>[];
-  return rows.map(mapProduct);
+  const { data, error } = await query;
+  if (error) throw new Error(error.message);
+  return (data ?? []).map((row) => mapProduct(row as Record<string, unknown>));
 }
 
-export function getProductBySlug(slug: string): Product | null {
-  const db = getDb();
-  const row = db
-    .prepare(
-      `SELECT p.*, c.name as category_name
-       FROM products p
-       LEFT JOIN categories c ON c.slug = p.category_slug
-       WHERE p.slug = ?`
-    )
-    .get(slug) as Record<string, unknown> | undefined;
-  return row ? mapProduct(row) : null;
+export async function getProductBySlug(slug: string): Promise<Product | null> {
+  const client = getSupabaseAdminClient();
+  if (!client) {
+    const all = await listProducts();
+    return all.find((p) => p.slug === slug) ?? null;
+  }
+  await ensureSeeded(client);
+  const { data, error } = await client
+    .from("products")
+    .select("*, categories(name)")
+    .eq("slug", slug)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  return data ? mapProduct(data as Record<string, unknown>) : null;
 }
 
-export function getProductById(id: string): Product | null {
-  const db = getDb();
-  const row = db
-    .prepare(
-      `SELECT p.*, c.name as category_name
-       FROM products p
-       LEFT JOIN categories c ON c.slug = p.category_slug
-       WHERE p.id = ?`
-    )
-    .get(id) as Record<string, unknown> | undefined;
-  return row ? mapProduct(row) : null;
+export async function getProductById(id: string): Promise<Product | null> {
+  const client = getSupabaseAdminClient();
+  if (!client) {
+    const all = await listProducts();
+    return all.find((p) => p.id === id) ?? null;
+  }
+  await ensureSeeded(client);
+  const { data, error } = await client
+    .from("products")
+    .select("*, categories(name)")
+    .eq("id", id)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  return data ? mapProduct(data as Record<string, unknown>) : null;
 }
 
-export function createProduct(input: {
+export async function createProduct(input: {
   name: string;
   slug?: string;
   categorySlug: string;
@@ -521,42 +485,44 @@ export function createProduct(input: {
   images: string[];
   specs: ProductSpec[];
   inTheBox: string[];
-}): Product {
-  const db = getDb();
+}): Promise<Product> {
+  const client = requireSupabase();
+  await ensureSeeded(client);
   const id = crypto.randomUUID();
   const baseSlug = slugify(input.slug || input.name);
-  const existing = db.prepare("SELECT id FROM products WHERE slug = ?").get(baseSlug);
+  const { data: existing } = await client
+    .from("products")
+    .select("id")
+    .eq("slug", baseSlug)
+    .maybeSingle();
   const slug = existing ? `${baseSlug}-${id.slice(0, 5)}` : baseSlug;
   const now = new Date().toISOString();
 
-  db.prepare(
-    `INSERT INTO products (
-      id, slug, name, category_slug, short_description, description,
-      price_inr, stock, is_sample_data, featured, images_json, specs_json,
-      in_the_box_json, created_at, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-  ).run(
+  const { error } = await client.from("products").insert({
     id,
     slug,
-    input.name.trim(),
-    input.categorySlug,
-    input.shortDescription.trim(),
-    input.description.trim(),
-    Math.max(0, Math.round(input.priceInr)),
-    Math.max(0, Math.round(input.stock)),
-    input.isSampleData === false ? 0 : 1,
-    input.featured ? 1 : 0,
-    JSON.stringify(input.images.length ? input.images : ["/images/product-robotics-kit.jpg"]),
-    JSON.stringify(input.specs),
-    JSON.stringify(input.inTheBox),
-    now,
-    now
-  );
+    name: input.name.trim(),
+    category_slug: input.categorySlug,
+    short_description: input.shortDescription.trim(),
+    description: input.description.trim(),
+    price_inr: Math.max(0, Math.round(input.priceInr)),
+    stock: Math.max(0, Math.round(input.stock)),
+    is_sample_data: input.isSampleData !== false,
+    featured: Boolean(input.featured),
+    images_json: input.images.length ? input.images : ["/images/product-robotics-kit.jpg"],
+    specs_json: input.specs,
+    in_the_box_json: input.inTheBox,
+    created_at: now,
+    updated_at: now,
+  });
+  if (error) throw new Error(error.message);
 
-  return getProductById(id)!;
+  const created = await getProductById(id);
+  if (!created) throw new Error("Failed to load created product.");
+  return created;
 }
 
-export function updateProduct(
+export async function updateProduct(
   id: string,
   patch: Partial<{
     name: string;
@@ -571,78 +537,71 @@ export function updateProduct(
     specs: ProductSpec[];
     inTheBox: string[];
   }>
-): Product | null {
-  const existing = getProductById(id);
+): Promise<Product | null> {
+  const client = requireSupabase();
+  const existing = await getProductById(id);
   if (!existing) return null;
-  const db = getDb();
   const now = new Date().toISOString();
 
-  db.prepare(
-    `UPDATE products SET
-      name = ?,
-      category_slug = ?,
-      short_description = ?,
-      description = ?,
-      price_inr = ?,
-      stock = ?,
-      is_sample_data = ?,
-      featured = ?,
-      images_json = ?,
-      specs_json = ?,
-      in_the_box_json = ?,
-      updated_at = ?
-     WHERE id = ?`
-  ).run(
-    patch.name !== undefined ? patch.name.trim() : existing.name,
-    patch.categorySlug !== undefined ? patch.categorySlug : existing.categorySlug,
-    patch.shortDescription !== undefined
-      ? patch.shortDescription.trim()
-      : existing.shortDescription,
-    patch.description !== undefined ? patch.description.trim() : existing.description,
-    patch.priceInr !== undefined ? Math.max(0, Math.round(patch.priceInr)) : existing.priceInr,
-    patch.stock !== undefined ? Math.max(0, Math.round(patch.stock)) : existing.stock,
-    patch.isSampleData !== undefined
-      ? patch.isSampleData
-        ? 1
-        : 0
-      : existing.isSampleData
-      ? 1
-      : 0,
-    patch.featured !== undefined
-      ? patch.featured
-        ? 1
-        : 0
-      : existing.featured
-      ? 1
-      : 0,
-    JSON.stringify(patch.images !== undefined ? patch.images : existing.images),
-    JSON.stringify(patch.specs !== undefined ? patch.specs : existing.specs),
-    JSON.stringify(patch.inTheBox !== undefined ? patch.inTheBox : existing.inTheBox),
-    now,
-    id
-  );
+  const { error } = await client
+    .from("products")
+    .update({
+      name: patch.name !== undefined ? patch.name.trim() : existing.name,
+      category_slug: patch.categorySlug !== undefined ? patch.categorySlug : existing.categorySlug,
+      short_description:
+        patch.shortDescription !== undefined
+          ? patch.shortDescription.trim()
+          : existing.shortDescription,
+      description:
+        patch.description !== undefined ? patch.description.trim() : existing.description,
+      price_inr:
+        patch.priceInr !== undefined ? Math.max(0, Math.round(patch.priceInr)) : existing.priceInr,
+      stock: patch.stock !== undefined ? Math.max(0, Math.round(patch.stock)) : existing.stock,
+      is_sample_data:
+        patch.isSampleData !== undefined ? patch.isSampleData : existing.isSampleData,
+      featured: patch.featured !== undefined ? patch.featured : existing.featured,
+      images_json: patch.images !== undefined ? patch.images : existing.images,
+      specs_json: patch.specs !== undefined ? patch.specs : existing.specs,
+      in_the_box_json: patch.inTheBox !== undefined ? patch.inTheBox : existing.inTheBox,
+      updated_at: now,
+    })
+    .eq("id", id);
+  if (error) throw new Error(error.message);
 
   return getProductById(id);
 }
 
-export function deleteProduct(id: string): boolean {
-  const db = getDb();
-  const res = db.prepare("DELETE FROM products WHERE id = ?").run(id);
-  return res.changes > 0;
+export async function deleteProduct(id: string): Promise<boolean> {
+  const client = requireSupabase();
+  const { data, error } = await client.from("products").delete().eq("id", id).select("id");
+  if (error) throw new Error(error.message);
+  return (data?.length ?? 0) > 0;
 }
 
 // =============================================================================
 // WORKSHOPS
 // =============================================================================
-export function listWorkshops(): Workshop[] {
-  const db = getDb();
-  const rows = db
-    .prepare("SELECT * FROM workshops ORDER BY sort_order ASC, title ASC")
-    .all() as Record<string, unknown>[];
-  return rows.map(mapWorkshop);
+export async function listWorkshops(): Promise<Workshop[]> {
+  const client = getSupabaseAdminClient();
+  if (!client) {
+    const now = new Date().toISOString();
+    return DEFAULT_WORKSHOPS.map((w, idx) => ({
+      ...w,
+      id: `default-workshop-${idx}`,
+      updatedAt: now,
+    }));
+  }
+  await ensureSeeded(client);
+  const { data, error } = await client
+    .from("workshops")
+    .select("*")
+    .order("sort_order", { ascending: true })
+    .order("title", { ascending: true });
+  if (error) throw new Error(error.message);
+  return (data ?? []).map((row) => mapWorkshop(row as Record<string, unknown>));
 }
 
-export function updateWorkshop(
+export async function updateWorkshop(
   id: string,
   patch: Partial<{
     title: string;
@@ -654,52 +613,41 @@ export function updateWorkshop(
     bannerUrl: string | null;
     isFeatured: boolean;
   }>
-): Workshop | null {
-  const db = getDb();
-  const row = db.prepare("SELECT * FROM workshops WHERE id = ?").get(id) as
-    | Record<string, unknown>
-    | undefined;
+): Promise<Workshop | null> {
+  const client = requireSupabase();
+  const { data: row, error: fetchErr } = await client
+    .from("workshops")
+    .select("*")
+    .eq("id", id)
+    .maybeSingle();
+  if (fetchErr) throw new Error(fetchErr.message);
   if (!row) return null;
-  const existing = mapWorkshop(row);
+
+  const existing = mapWorkshop(row as Record<string, unknown>);
   const now = new Date().toISOString();
 
-  db.prepare(
-    `UPDATE workshops SET
-      title = ?,
-      category = ?,
-      description = ?,
-      skills_json = ?,
-      duration = ?,
-      age_group = ?,
-      banner_url = ?,
-      is_featured = ?,
-      updated_at = ?
-     WHERE id = ?`
-  ).run(
-    patch.title !== undefined ? patch.title.trim() : existing.title,
-    patch.category !== undefined ? patch.category.trim() : existing.category,
-    patch.description !== undefined ? patch.description.trim() : existing.description,
-    JSON.stringify(patch.skills !== undefined ? patch.skills : existing.skills),
-    patch.duration !== undefined ? patch.duration.trim() : existing.duration,
-    patch.ageGroup !== undefined ? patch.ageGroup.trim() : existing.ageGroup,
-    patch.bannerUrl !== undefined ? patch.bannerUrl : existing.bannerUrl,
-    patch.isFeatured !== undefined
-      ? patch.isFeatured
-        ? 1
-        : 0
-      : existing.isFeatured
-      ? 1
-      : 0,
-    now,
-    id
-  );
-
-  return mapWorkshop(
-    db.prepare("SELECT * FROM workshops WHERE id = ?").get(id) as Record<string, unknown>
-  );
+  const { data, error } = await client
+    .from("workshops")
+    .update({
+      title: patch.title !== undefined ? patch.title.trim() : existing.title,
+      category: patch.category !== undefined ? patch.category.trim() : existing.category,
+      description:
+        patch.description !== undefined ? patch.description.trim() : existing.description,
+      skills_json: patch.skills !== undefined ? patch.skills : existing.skills,
+      duration: patch.duration !== undefined ? patch.duration.trim() : existing.duration,
+      age_group: patch.ageGroup !== undefined ? patch.ageGroup.trim() : existing.ageGroup,
+      banner_url: patch.bannerUrl !== undefined ? patch.bannerUrl : existing.bannerUrl,
+      is_featured: patch.isFeatured !== undefined ? patch.isFeatured : existing.isFeatured,
+      updated_at: now,
+    })
+    .eq("id", id)
+    .select("*")
+    .single();
+  if (error) throw new Error(error.message);
+  return mapWorkshop(data as Record<string, unknown>);
 }
 
-export function createWorkshop(input: {
+export async function createWorkshop(input: {
   title: string;
   category: string;
   description: string;
@@ -708,101 +656,123 @@ export function createWorkshop(input: {
   ageGroup: string;
   bannerUrl?: string | null;
   isFeatured?: boolean;
-}): Workshop {
-  const db = getDb();
+}): Promise<Workshop> {
+  const client = requireSupabase();
+  await ensureSeeded(client);
   const id = crypto.randomUUID();
   const slug = `${slugify(input.title)}-${id.slice(0, 4)}`;
   const now = new Date().toISOString();
-  const maxOrder = (
-    db.prepare("SELECT COALESCE(MAX(sort_order), 0) as m FROM workshops").get() as { m: number }
-  ).m;
 
-  db.prepare(
-    `INSERT INTO workshops (
-      id, slug, title, category, description, skills_json, duration, age_group, banner_url, is_featured, sort_order, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-  ).run(
-    id,
-    slug,
-    input.title.trim(),
-    input.category.trim(),
-    input.description.trim(),
-    JSON.stringify(input.skills),
-    input.duration.trim(),
-    input.ageGroup.trim(),
-    input.bannerUrl ?? null,
-    input.isFeatured === false ? 0 : 1,
-    maxOrder + 1,
-    now
-  );
+  const { data: maxRows } = await client
+    .from("workshops")
+    .select("sort_order")
+    .order("sort_order", { ascending: false })
+    .limit(1);
+  const maxOrder = maxRows?.[0]?.sort_order ?? 0;
 
-  return mapWorkshop(
-    db.prepare("SELECT * FROM workshops WHERE id = ?").get(id) as Record<string, unknown>
-  );
+  const { data, error } = await client
+    .from("workshops")
+    .insert({
+      id,
+      slug,
+      title: input.title.trim(),
+      category: input.category.trim(),
+      description: input.description.trim(),
+      skills_json: input.skills,
+      duration: input.duration.trim(),
+      age_group: input.ageGroup.trim(),
+      banner_url: input.bannerUrl ?? null,
+      is_featured: input.isFeatured !== false,
+      sort_order: Number(maxOrder) + 1,
+      updated_at: now,
+    })
+    .select("*")
+    .single();
+  if (error) throw new Error(error.message);
+  return mapWorkshop(data as Record<string, unknown>);
 }
 
 // =============================================================================
 // WORKSHOP GALLERY
 // =============================================================================
-export function listGalleryItems(category?: string): GalleryItem[] {
-  const db = getDb();
-  if (category && category !== "all") {
-    const rows = db
-      .prepare(
-        "SELECT * FROM gallery_items WHERE event_category = ? ORDER BY sort_order ASC, created_at DESC"
-      )
-      .all(category) as Record<string, unknown>[];
-    return rows.map(mapGalleryItem);
+export async function listGalleryItems(category?: string): Promise<GalleryItem[]> {
+  const client = getSupabaseAdminClient();
+  if (!client) {
+    const now = new Date().toISOString();
+    let items = DEFAULT_GALLERY_ITEMS.map((g, idx) => ({
+      ...g,
+      id: `default-gallery-${idx}`,
+      createdAt: now,
+    }));
+    if (category && category !== "all") {
+      items = items.filter((g) => g.eventCategory === category);
+    }
+    return items;
   }
-  const rows = db
-    .prepare("SELECT * FROM gallery_items ORDER BY sort_order ASC, created_at DESC")
-    .all() as Record<string, unknown>[];
-  return rows.map(mapGalleryItem);
+
+  await ensureSeeded(client);
+  let query = client
+    .from("gallery_items")
+    .select("*")
+    .order("sort_order", { ascending: true })
+    .order("created_at", { ascending: false });
+
+  if (category && category !== "all") {
+    query = query.eq("event_category", category);
+  }
+
+  const { data, error } = await query;
+  if (error) throw new Error(error.message);
+  return (data ?? []).map((row) => mapGalleryItem(row as Record<string, unknown>));
 }
 
-export function createGalleryItem(input: {
+export async function createGalleryItem(input: {
   title: string;
   caption?: string;
   eventCategory: string;
   imageUrl: string | null;
-}): GalleryItem {
-  const db = getDb();
+}): Promise<GalleryItem> {
+  const client = requireSupabase();
+  await ensureSeeded(client);
   const id = crypto.randomUUID();
   const now = new Date().toISOString();
-  const maxOrder = (
-    db.prepare("SELECT COALESCE(MAX(sort_order), 0) as m FROM gallery_items").get() as { m: number }
-  ).m;
 
-  db.prepare(
-    `INSERT INTO gallery_items (
-      id, title, caption, event_category, image_url, is_placeholder, sort_order, created_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
-  ).run(
-    id,
-    input.title.trim(),
-    (input.caption || "").trim(),
-    input.eventCategory.trim(),
-    input.imageUrl,
-    input.imageUrl ? 0 : 1,
-    maxOrder + 1,
-    now
-  );
+  const { data: maxRows } = await client
+    .from("gallery_items")
+    .select("sort_order")
+    .order("sort_order", { ascending: false })
+    .limit(1);
+  const maxOrder = maxRows?.[0]?.sort_order ?? 0;
 
-  return mapGalleryItem(
-    db.prepare("SELECT * FROM gallery_items WHERE id = ?").get(id) as Record<string, unknown>
-  );
+  const { data, error } = await client
+    .from("gallery_items")
+    .insert({
+      id,
+      title: input.title.trim(),
+      caption: (input.caption || "").trim(),
+      event_category: input.eventCategory.trim(),
+      image_url: input.imageUrl,
+      is_placeholder: !input.imageUrl,
+      sort_order: Number(maxOrder) + 1,
+      created_at: now,
+    })
+    .select("*")
+    .single();
+  if (error) throw new Error(error.message);
+  return mapGalleryItem(data as Record<string, unknown>);
 }
 
-export function deleteGalleryItem(id: string): boolean {
-  const db = getDb();
-  const res = db.prepare("DELETE FROM gallery_items WHERE id = ?").run(id);
-  return res.changes > 0;
+export async function deleteGalleryItem(id: string): Promise<boolean> {
+  const client = requireSupabase();
+  const { data, error } = await client.from("gallery_items").delete().eq("id", id).select("id");
+  if (error) throw new Error(error.message);
+  return (data?.length ?? 0) > 0;
 }
 
 // =============================================================================
 // ORDERS
 // =============================================================================
-export function createOrderRecord(input: {
+export async function createOrderRecord(input: {
   customerName: string;
   phone: string;
   email: string;
@@ -813,9 +783,16 @@ export function createOrderRecord(input: {
   paymentMethod: PaymentMethod;
   items: { productId: string; quantity: number }[];
   notes?: string;
-}): { order: Order } | { error: string; status: number } {
-  const db = getDb();
-  const settings = getSiteSettings();
+}): Promise<{ order: Order } | { error: string; status: number }> {
+  const client = getSupabaseAdminClient();
+  if (!client) {
+    return {
+      error: "Database is not configured. Set Supabase environment variables.",
+      status: 503,
+    };
+  }
+
+  const settings = await getSiteSettings();
 
   if (input.paymentMethod === "cod" && !settings.store.codEnabled) {
     return { error: "Cash on Delivery is currently disabled.", status: 400 };
@@ -826,10 +803,11 @@ export function createOrderRecord(input: {
   }
 
   const verifiedItems: OrderItem[] = [];
+  const stockByProduct = new Map<string, number>();
   let subtotalInr = 0;
 
   for (const reqItem of input.items) {
-    const product = getProductById(reqItem.productId);
+    const product = await getProductById(reqItem.productId);
     if (!product) {
       return { error: `Product not found: ${reqItem.productId}`, status: 404 };
     }
@@ -840,6 +818,7 @@ export function createOrderRecord(input: {
         status: 409,
       };
     }
+    stockByProduct.set(product.id, product.stock);
     subtotalInr += product.priceInr * qty;
     verifiedItems.push({
       productId: product.id,
@@ -865,157 +844,168 @@ export function createOrderRecord(input: {
   const paymentStatus: PaymentStatus =
     input.paymentMethod === "cod" ? "cod_pending" : "pending_gateway";
 
-  db.prepare(
-    `INSERT INTO orders (
-      id, order_number, customer_name, phone, email, address, city, state, pin_code,
-      payment_method, payment_status, order_status, subtotal_inr, shipping_inr, total_inr,
-      razorpay_order_id, razorpay_payment_id, razorpay_signature, items_json, notes,
-      created_at, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-  ).run(
-    id,
-    orderNumber,
-    input.customerName.trim(),
-    input.phone.trim(),
-    input.email.trim(),
-    input.address.trim(),
-    input.city.trim(),
-    input.state.trim(),
-    input.pinCode.trim(),
-    input.paymentMethod,
-    paymentStatus,
-    "placed",
-    subtotalInr,
-    shippingInr,
-    totalInr,
-    null,
-    null,
-    null,
-    JSON.stringify(verifiedItems),
-    (input.notes || "").trim(),
-    now,
-    now
-  );
+  const { data, error } = await client
+    .from("orders")
+    .insert({
+      id,
+      order_number: orderNumber,
+      customer_name: input.customerName.trim(),
+      phone: input.phone.trim(),
+      email: input.email.trim(),
+      address: input.address.trim(),
+      city: input.city.trim(),
+      state: input.state.trim(),
+      pin_code: input.pinCode.trim(),
+      payment_method: input.paymentMethod,
+      payment_status: paymentStatus,
+      order_status: "placed",
+      subtotal_inr: subtotalInr,
+      shipping_inr: shippingInr,
+      total_inr: totalInr,
+      razorpay_order_id: null,
+      razorpay_payment_id: null,
+      razorpay_signature: null,
+      items_json: verifiedItems,
+      notes: (input.notes || "").trim(),
+      created_at: now,
+      updated_at: now,
+    })
+    .select("*")
+    .single();
+  if (error) throw new Error(error.message);
 
-  // Decrement stock only on COD immediately; for online gateway, decrement on verified payment
   if (input.paymentMethod === "cod") {
     for (const item of verifiedItems) {
-      db.prepare("UPDATE products SET stock = MAX(0, stock - ?), updated_at = ? WHERE id = ?").run(
-        item.quantity,
-        now,
-        item.productId
-      );
+      const currentStock = stockByProduct.get(item.productId) ?? 0;
+      await client
+        .from("products")
+        .update({ stock: Math.max(0, currentStock - item.quantity), updated_at: now })
+        .eq("id", item.productId);
     }
   }
 
-  return { order: getOrderByNumber(orderNumber)! };
+  return { order: mapOrder(data as Record<string, unknown>) };
 }
 
-export function getOrderByNumber(orderNumber: string): Order | null {
-  const db = getDb();
-  const row = db
-    .prepare("SELECT * FROM orders WHERE UPPER(order_number) = UPPER(?)")
-    .get(orderNumber.trim()) as Record<string, unknown> | undefined;
-  return row ? mapOrder(row) : null;
+export async function getOrderByNumber(orderNumber: string): Promise<Order | null> {
+  const client = getSupabaseAdminClient();
+  if (!client) return null;
+  const { data, error } = await client
+    .from("orders")
+    .select("*")
+    .ilike("order_number", orderNumber.trim())
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  return data ? mapOrder(data as Record<string, unknown>) : null;
 }
 
-export function listOrders(filters?: { email?: string; phone?: string }): Order[] {
-  const db = getDb();
-  if (filters?.email || filters?.phone) {
-    const conditions: string[] = [];
-    const params: string[] = [];
-    if (filters.email?.trim()) {
-      conditions.push("LOWER(email) = ?");
-      params.push(filters.email.trim().toLowerCase());
-    }
-    if (filters.phone?.trim()) {
-      conditions.push("phone = ?");
-      params.push(filters.phone.trim());
-    }
-    const rows = db
-      .prepare(`SELECT * FROM orders WHERE ${conditions.join(" AND ")} ORDER BY created_at DESC`)
-      .all(...params) as Record<string, unknown>[];
-    return rows.map(mapOrder);
+export async function listOrders(filters?: { email?: string; phone?: string }): Promise<Order[]> {
+  const client = getSupabaseAdminClient();
+  if (!client) return [];
+
+  let query = client.from("orders").select("*").order("created_at", { ascending: false });
+  if (filters?.email?.trim()) {
+    query = query.ilike("email", filters.email.trim().toLowerCase());
   }
-  const rows = db
-    .prepare("SELECT * FROM orders ORDER BY created_at DESC")
-    .all() as Record<string, unknown>[];
-  return rows.map(mapOrder);
+  if (filters?.phone?.trim()) {
+    query = query.eq("phone", filters.phone.trim());
+  }
+
+  const { data, error } = await query;
+  if (error) throw new Error(error.message);
+  return (data ?? []).map((row) => mapOrder(row as Record<string, unknown>));
 }
 
-export function attachRazorpayOrder(orderNumber: string, razorpayOrderId: string): Order | null {
-  const db = getDb();
+export async function attachRazorpayOrder(
+  orderNumber: string,
+  razorpayOrderId: string
+): Promise<Order | null> {
+  const client = requireSupabase();
   const now = new Date().toISOString();
-  db.prepare(
-    `UPDATE orders SET razorpay_order_id = ?, payment_status = 'awaiting_verification', updated_at = ? WHERE order_number = ?`
-  ).run(razorpayOrderId, now, orderNumber);
-  return getOrderByNumber(orderNumber);
+  const { data, error } = await client
+    .from("orders")
+    .update({
+      razorpay_order_id: razorpayOrderId,
+      payment_status: "awaiting_verification",
+      updated_at: now,
+    })
+    .eq("order_number", orderNumber)
+    .select("*")
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  return data ? mapOrder(data as Record<string, unknown>) : null;
 }
 
-export function markOrderPaid(params: {
+export async function markOrderPaid(params: {
   orderNumber: string;
   razorpayOrderId: string;
   razorpayPaymentId: string;
   razorpaySignature: string;
-}): Order | null {
-  const existing = getOrderByNumber(params.orderNumber);
+}): Promise<Order | null> {
+  const client = requireSupabase();
+  const existing = await getOrderByNumber(params.orderNumber);
   if (!existing) return null;
-  const db = getDb();
   const now = new Date().toISOString();
 
   if (existing.paymentStatus !== "paid") {
     for (const item of existing.items) {
-      db.prepare("UPDATE products SET stock = MAX(0, stock - ?), updated_at = ? WHERE id = ?").run(
-        item.quantity,
-        now,
-        item.productId
-      );
+      const prod = await getProductById(item.productId);
+      if (prod) {
+        await client
+          .from("products")
+          .update({ stock: Math.max(0, prod.stock - item.quantity), updated_at: now })
+          .eq("id", item.productId);
+      }
     }
   }
 
-  db.prepare(
-    `UPDATE orders SET
-      payment_status = 'paid',
-      order_status = CASE WHEN order_status = 'placed' THEN 'confirmed' ELSE order_status END,
-      razorpay_order_id = ?,
-      razorpay_payment_id = ?,
-      razorpay_signature = ?,
-      updated_at = ?
-     WHERE order_number = ?`
-  ).run(
-    params.razorpayOrderId,
-    params.razorpayPaymentId,
-    params.razorpaySignature,
-    now,
-    params.orderNumber
-  );
+  const nextOrderStatus: OrderStatus =
+    existing.orderStatus === "placed" ? "confirmed" : existing.orderStatus;
 
-  return getOrderByNumber(params.orderNumber);
+  const { data, error } = await client
+    .from("orders")
+    .update({
+      payment_status: "paid",
+      order_status: nextOrderStatus,
+      razorpay_order_id: params.razorpayOrderId,
+      razorpay_payment_id: params.razorpayPaymentId,
+      razorpay_signature: params.razorpaySignature,
+      updated_at: now,
+    })
+    .eq("order_number", existing.orderNumber)
+    .select("*")
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  return data ? mapOrder(data as Record<string, unknown>) : null;
 }
 
-export function updateOrderStatus(
+export async function updateOrderStatus(
   orderNumber: string,
   patch: { orderStatus?: OrderStatus; paymentStatus?: PaymentStatus }
-): Order | null {
-  const existing = getOrderByNumber(orderNumber);
+): Promise<Order | null> {
+  const client = requireSupabase();
+  const existing = await getOrderByNumber(orderNumber);
   if (!existing) return null;
-  const db = getDb();
   const now = new Date().toISOString();
-  db.prepare(
-    `UPDATE orders SET order_status = ?, payment_status = ?, updated_at = ? WHERE order_number = ?`
-  ).run(
-    patch.orderStatus ?? existing.orderStatus,
-    patch.paymentStatus ?? existing.paymentStatus,
-    now,
-    existing.orderNumber
-  );
-  return getOrderByNumber(existing.orderNumber);
+
+  const { data, error } = await client
+    .from("orders")
+    .update({
+      order_status: patch.orderStatus ?? existing.orderStatus,
+      payment_status: patch.paymentStatus ?? existing.paymentStatus,
+      updated_at: now,
+    })
+    .eq("order_number", existing.orderNumber)
+    .select("*")
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  return data ? mapOrder(data as Record<string, unknown>) : null;
 }
 
 // =============================================================================
 // ENQUIRIES
 // =============================================================================
-export function createEnquiry(input: {
+export async function createEnquiry(input: {
   type: EnquiryType;
   institutionName?: string;
   contactPerson: string;
@@ -1023,88 +1013,103 @@ export function createEnquiry(input: {
   phone: string;
   workshopInterest?: string;
   message: string;
-}): Enquiry {
-  const db = getDb();
+}): Promise<Enquiry> {
+  const client = requireSupabase();
   const id = crypto.randomUUID();
   const now = new Date().toISOString();
-  db.prepare(
-    `INSERT INTO enquiries (
-      id, type, institution_name, contact_person, email, phone, workshop_interest, message, status, created_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'new', ?)`
-  ).run(
-    id,
-    input.type,
-    (input.institutionName || "").trim(),
-    input.contactPerson.trim(),
-    input.email.trim(),
-    input.phone.trim(),
-    (input.workshopInterest || "").trim(),
-    input.message.trim(),
-    now
-  );
-  return mapEnquiry(
-    db.prepare("SELECT * FROM enquiries WHERE id = ?").get(id) as Record<string, unknown>
-  );
+
+  const { data, error } = await client
+    .from("enquiries")
+    .insert({
+      id,
+      type: input.type,
+      institution_name: (input.institutionName || "").trim(),
+      contact_person: input.contactPerson.trim(),
+      email: input.email.trim(),
+      phone: input.phone.trim(),
+      workshop_interest: (input.workshopInterest || "").trim(),
+      message: input.message.trim(),
+      status: "new",
+      created_at: now,
+    })
+    .select("*")
+    .single();
+  if (error) throw new Error(error.message);
+  return mapEnquiry(data as Record<string, unknown>);
 }
 
-export function listEnquiries(): Enquiry[] {
-  const db = getDb();
-  const rows = db
-    .prepare("SELECT * FROM enquiries ORDER BY created_at DESC")
-    .all() as Record<string, unknown>[];
-  return rows.map(mapEnquiry);
+export async function listEnquiries(): Promise<Enquiry[]> {
+  const client = getSupabaseAdminClient();
+  if (!client) return [];
+  const { data, error } = await client
+    .from("enquiries")
+    .select("*")
+    .order("created_at", { ascending: false });
+  if (error) throw new Error(error.message);
+  return (data ?? []).map((row) => mapEnquiry(row as Record<string, unknown>));
 }
 
-export function updateEnquiryStatus(id: string, status: EnquiryStatus): Enquiry | null {
-  const db = getDb();
-  const res = db.prepare("UPDATE enquiries SET status = ? WHERE id = ?").run(status, id);
-  if (res.changes === 0) return null;
-  return mapEnquiry(
-    db.prepare("SELECT * FROM enquiries WHERE id = ?").get(id) as Record<string, unknown>
-  );
+export async function updateEnquiryStatus(
+  id: string,
+  status: EnquiryStatus
+): Promise<Enquiry | null> {
+  const client = requireSupabase();
+  const { data, error } = await client
+    .from("enquiries")
+    .update({ status })
+    .eq("id", id)
+    .select("*")
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  return data ? mapEnquiry(data as Record<string, unknown>) : null;
 }
 
 // =============================================================================
 // SITE SETTINGS
 // =============================================================================
-export function getSiteSettings(): SiteSettingsBundle {
-  const db = getDb();
-  const rows = db.prepare("SELECT key, value_json FROM site_settings").all() as {
-    key: string;
-    value_json: string;
-  }[];
-  const map = new Map(rows.map((r) => [r.key, r.value_json]));
+export async function getSiteSettings(): Promise<SiteSettingsBundle> {
+  const client = getSupabaseAdminClient();
+  if (!client) {
+    return DEFAULT_SITE_SETTINGS;
+  }
+
+  await ensureSeeded(client);
+  const { data, error } = await client.from("site_settings").select("key, value_json");
+  if (error) throw new Error(error.message);
+
+  const map = new Map((data ?? []).map((r) => [String(r.key), r.value_json]));
 
   return {
-    achievements: safeJsonParse<AchievementsConfig>(
+    achievements: parseJsonb<AchievementsConfig>(
       map.get("achievements"),
       DEFAULT_SITE_SETTINGS.achievements
     ),
-    homepage: safeJsonParse<HomepageContentConfig>(
+    homepage: parseJsonb<HomepageContentConfig>(
       map.get("homepage"),
       DEFAULT_SITE_SETTINGS.homepage
     ),
-    contact: safeJsonParse<ContactConfig>(
+    contact: parseJsonb<ContactConfig>(
       map.get("contact"),
       DEFAULT_SITE_SETTINGS.contact
     ),
-    store: safeJsonParse<StoreConfig>(
-      map.get("store"),
-      DEFAULT_SITE_SETTINGS.store
-    ),
+    store: parseJsonb<StoreConfig>(map.get("store"), DEFAULT_SITE_SETTINGS.store),
   };
 }
 
-export function updateSiteSetting<K extends keyof SiteSettingsBundle>(
+export async function updateSiteSetting<K extends keyof SiteSettingsBundle>(
   key: K,
   value: SiteSettingsBundle[K]
-): SiteSettingsBundle {
-  const db = getDb();
+): Promise<SiteSettingsBundle> {
+  const client = requireSupabase();
   const now = new Date().toISOString();
-  db.prepare(
-    `INSERT INTO site_settings (key, value_json, updated_at)
-     VALUES (?, ?, ?)
-     ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = excluded.updated_at`
-  ).run(key, JSON.stringify(value), now);
+  const { error } = await client.from("site_settings").upsert(
+    {
+      key,
+      value_json: value,
+      updated_at: now,
+    },
+    { onConflict: "key" }
+  );
+  if (error) throw new Error(error.message);
   return getSiteSettings();
 }

@@ -10,8 +10,8 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
-export default function CheckoutPage() {
-  const settings = getSiteSettings();
+export default async function CheckoutPage() {
+  const settings = await getSiteSettings();
   const razorpay = getRazorpayStatus();
 
   return (

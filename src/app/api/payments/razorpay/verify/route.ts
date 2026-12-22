@@ -17,7 +17,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const order = getOrderByNumber(orderNumber);
+    const order = await getOrderByNumber(orderNumber);
     if (!order) {
       return NextResponse.json({ error: "Order not found." }, { status: 404 });
     }
@@ -42,7 +42,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const updated = markOrderPaid({
+    const updated = await markOrderPaid({
       orderNumber: order.orderNumber,
       razorpayOrderId,
       razorpayPaymentId,

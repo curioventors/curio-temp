@@ -23,12 +23,12 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const settings = getSiteSettings();
+  const settings = await getSiteSettings();
 
   return (
     <html lang="en">

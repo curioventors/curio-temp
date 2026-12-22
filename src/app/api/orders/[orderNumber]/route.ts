@@ -7,7 +7,7 @@ export async function GET(
   context: { params: Promise<{ orderNumber: string }> }
 ) {
   const { orderNumber } = await context.params;
-  const order = getOrderByNumber(orderNumber);
+  const order = await getOrderByNumber(orderNumber);
   if (!order) {
     return NextResponse.json({ error: "Order not found." }, { status: 404 });
   }
@@ -27,7 +27,7 @@ export async function PATCH(
   try {
     const { orderNumber } = await context.params;
     const body = await request.json();
-    const updated = updateOrderStatus(orderNumber, {
+    const updated = await updateOrderStatus(orderNumber, {
       orderStatus: body.orderStatus,
       paymentStatus: body.paymentStatus,
     });

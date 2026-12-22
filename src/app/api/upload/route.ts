@@ -1,6 +1,4 @@
 import crypto from "crypto";
-import fs from "fs";
-import path from "node:path";
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdminSession } from "@/lib/auth";
 import { isSupabaseConfigured, uploadToSupabaseStorage } from "@/lib/supabase";
@@ -61,14 +59,10 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    const uploadDir = path.join(process.cwd(), "public", "uploads", targetBucket);
-    fs.mkdirSync(uploadDir, { recursive: true });
-    fs.writeFileSync(path.join(uploadDir, fileName), buffer);
-
-    return NextResponse.json({
-      url: `/uploads/${targetBucket}/${fileName}`,
-      storage: "local",
-    });
+    return NextResponse.json(
+      { error: "Supabase Storage is not configured. Set NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY." },
+      { status: 503 }
+    );
   } catch (error) {
     console.error("POST /api/upload error:", error);
     return NextResponse.json({ error: "Failed to upload image." }, { status: 500 });

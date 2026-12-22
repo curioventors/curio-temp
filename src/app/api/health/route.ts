@@ -9,8 +9,8 @@ export async function GET() {
 
   return NextResponse.json({
     ok: true,
-    storageMode: isSupabaseConfigured() ? "supabase-storage" : "local-uploads",
-    databaseMode: "sqlite-local",
+    storageMode: isSupabaseConfigured() ? "supabase-storage" : "unconfigured",
+    databaseMode: isSupabaseConfigured() ? "supabase-postgres" : "seed-fallback",
     supabaseConfigured: isSupabaseConfigured(),
     razorpayConfigured: razorpay.configured,
     razorpayMissingVars: razorpay.missingVars,

@@ -11,8 +11,8 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
-export default function WorkshopsPage() {
-  const workshops = listWorkshops();
+export default async function WorkshopsPage() {
+  const workshops = await listWorkshops();
   return (
     <Suspense fallback={<div className="p-12 text-zinc-400">Loading workshops...</div>}>
       <WorkshopsClient workshops={workshops} />

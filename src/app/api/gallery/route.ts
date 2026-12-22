@@ -4,7 +4,7 @@ import { createGalleryItem, deleteGalleryItem, listGalleryItems } from "@/lib/db
 
 export async function GET(request: NextRequest) {
   const category = request.nextUrl.searchParams.get("category") || undefined;
-  return NextResponse.json({ items: listGalleryItems(category) });
+  return NextResponse.json({ items: await listGalleryItems(category) });
 }
 
 export async function POST(request: NextRequest) {
@@ -23,7 +23,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const item = createGalleryItem({
+    const item = await createGalleryItem({
       title: String(body.title),
       caption: body.caption ? String(body.caption) : "",
       eventCategory: String(body.eventCategory),
@@ -49,7 +49,7 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ error: "Gallery item id is required." }, { status: 400 });
   }
 
-  const deleted = deleteGalleryItem(id);
+  const deleted = await deleteGalleryItem(id);
   if (!deleted) {
     return NextResponse.json({ error: "Gallery item not found." }, { status: 404 });
   }

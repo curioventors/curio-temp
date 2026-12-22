@@ -3,7 +3,7 @@ import { requireAdminSession } from "@/lib/auth";
 import { createWorkshop, listWorkshops, updateWorkshop } from "@/lib/db";
 
 export async function GET() {
-  return NextResponse.json({ workshops: listWorkshops() });
+  return NextResponse.json({ workshops: await listWorkshops() });
 }
 
 export async function POST(request: NextRequest) {
@@ -22,7 +22,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const workshop = createWorkshop({
+    const workshop = await createWorkshop({
       title: String(body.title),
       category: String(body.category),
       description: String(body.description),
@@ -52,7 +52,7 @@ export async function PATCH(request: NextRequest) {
     if (!body?.id) {
       return NextResponse.json({ error: "Workshop id is required." }, { status: 400 });
     }
-    const updated = updateWorkshop(String(body.id), {
+    const updated = await updateWorkshop(String(body.id), {
       title: body.title,
       category: body.category,
       description: body.description,

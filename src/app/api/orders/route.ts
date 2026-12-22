@@ -10,7 +10,7 @@ export async function GET(request: NextRequest) {
   const phone = sp.get("phone");
 
   if (orderNumber) {
-    const order = getOrderByNumber(orderNumber);
+    const order = await getOrderByNumber(orderNumber);
     if (!order) {
       return NextResponse.json({ error: "Order not found." }, { status: 404 });
     }
@@ -18,7 +18,7 @@ export async function GET(request: NextRequest) {
   }
 
   if (email || phone) {
-    const orders = listOrders({
+    const orders = await listOrders({
       email: email || undefined,
       phone: phone || undefined,
     });
@@ -33,7 +33,7 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  return NextResponse.json({ orders: listOrders() });
+  return NextResponse.json({ orders: await listOrders() });
 }
 
 export async function POST(request: NextRequest) {
@@ -81,7 +81,7 @@ export async function POST(request: NextRequest) {
         }))
       : [];
 
-    const result = createOrderRecord({
+    const result = await createOrderRecord({
       customerName,
       phone,
       email,

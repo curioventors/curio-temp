@@ -12,7 +12,7 @@ export async function GET(
   context: { params: Promise<{ id: string }> }
 ) {
   const { id } = await context.params;
-  const product = getProductById(id) || getProductBySlug(id);
+  const product = (await getProductById(id)) || (await getProductBySlug(id));
   if (!product) {
     return NextResponse.json({ error: "Product not found." }, { status: 404 });
   }
@@ -32,7 +32,7 @@ export async function PATCH(
   try {
     const { id } = await context.params;
     const body = await request.json();
-    const updated = updateProduct(id, {
+    const updated = await updateProduct(id, {
       name: body.name,
       categorySlug: body.categorySlug,
       shortDescription: body.shortDescription,
@@ -66,7 +66,7 @@ export async function DELETE(
   }
 
   const { id } = await context.params;
-  const deleted = deleteProduct(id);
+  const deleted = await deleteProduct(id);
   if (!deleted) {
     return NextResponse.json({ error: "Product not found." }, { status: 404 });
   }

@@ -3,7 +3,7 @@ import { requireAdminSession } from "@/lib/auth";
 import { createCategory, deleteCategory, listCategories } from "@/lib/db";
 
 export async function GET() {
-  return NextResponse.json({ categories: listCategories() });
+  return NextResponse.json({ categories: await listCategories() });
 }
 
 export async function POST(request: NextRequest) {
@@ -18,7 +18,7 @@ export async function POST(request: NextRequest) {
     if (!body?.name?.trim()) {
       return NextResponse.json({ error: "Category name is required." }, { status: 400 });
     }
-    const category = createCategory({
+    const category = await createCategory({
       name: String(body.name),
       slug: body.slug ? String(body.slug) : undefined,
       description: body.description ? String(body.description) : "",
@@ -43,7 +43,7 @@ export async function DELETE(request: NextRequest) {
   }
 
   try {
-    deleteCategory(id);
+    await deleteCategory(id);
     return NextResponse.json({ deleted: true });
   } catch {
     return NextResponse.json(

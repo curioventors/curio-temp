@@ -22,7 +22,7 @@ export default async function OrderConfirmationPage({
   searchParams: Promise<{ order?: string; gateway?: string }>;
 }) {
   const sp = await searchParams;
-  const order = sp.order ? getOrderByNumber(sp.order) : null;
+  const order = sp.order ? await getOrderByNumber(sp.order) : null;
 
   if (!order) {
     return (

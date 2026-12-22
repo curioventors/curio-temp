@@ -26,16 +26,34 @@ export default async function AdminPage() {
     redirect("/admin/login");
   }
 
+  const [
+    initialProducts,
+    initialCategories,
+    initialOrders,
+    initialWorkshops,
+    initialGallery,
+    initialEnquiries,
+    initialSettings,
+  ] = await Promise.all([
+    listProducts(),
+    listCategories(),
+    listOrders(),
+    listWorkshops(),
+    listGalleryItems(),
+    listEnquiries(),
+    getSiteSettings(),
+  ]);
+
   return (
     <AdminDashboardClient
       adminEmail={session.email}
-      initialProducts={listProducts()}
-      initialCategories={listCategories()}
-      initialOrders={listOrders()}
-      initialWorkshops={listWorkshops()}
-      initialGallery={listGalleryItems()}
-      initialEnquiries={listEnquiries()}
-      initialSettings={getSiteSettings()}
+      initialProducts={initialProducts}
+      initialCategories={initialCategories}
+      initialOrders={initialOrders}
+      initialWorkshops={initialWorkshops}
+      initialGallery={initialGallery}
+      initialEnquiries={initialEnquiries}
+      initialSettings={initialSettings}
       razorpayStatus={getRazorpayStatus()}
     />
   );

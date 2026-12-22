@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
-export default function GalleryPage() {
-  const items = listGalleryItems();
+export default async function GalleryPage() {
+  const items = await listGalleryItems();
   return <GalleryClient items={items} />;
 }

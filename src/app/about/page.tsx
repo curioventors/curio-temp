@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
-export default function AboutPage() {
-  const settings = getSiteSettings();
+export default async function AboutPage() {
+  const settings = await getSiteSettings();
   return <AboutClient achievements={settings.achievements} />;
 }

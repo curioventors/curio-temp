@@ -9,7 +9,7 @@ export async function GET() {
   } catch {
     return NextResponse.json({ error: "Admin authentication required." }, { status: 401 });
   }
-  return NextResponse.json({ enquiries: listEnquiries() });
+  return NextResponse.json({ enquiries: await listEnquiries() });
 }
 
 export async function POST(request: NextRequest) {
@@ -48,7 +48,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const enquiry = createEnquiry({
+    const enquiry = await createEnquiry({
       type,
       institutionName,
       contactPerson,
@@ -77,7 +77,7 @@ export async function PATCH(request: NextRequest) {
     if (!body?.id || !["new", "contacted", "archived"].includes(body?.status)) {
       return NextResponse.json({ error: "Valid enquiry id and status required." }, { status: 400 });
     }
-    const updated = updateEnquiryStatus(String(body.id), body.status);
+    const updated = await updateEnquiryStatus(String(body.id), body.status);
     if (!updated) {
       return NextResponse.json({ error: "Enquiry not found." }, { status: 404 });
     }

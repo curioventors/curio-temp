@@ -17,7 +17,7 @@ export async function GET(request: NextRequest) {
         ? sortParam
         : "newest";
 
-    const products = listProducts({
+    const products = await listProducts({
       search,
       category,
       minPrice: minPriceRaw ? Number(minPriceRaw) : undefined,
@@ -52,7 +52,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const product = createProduct({
+    const product = await createProduct({
       name: String(body.name),
       slug: body.slug ? String(body.slug) : undefined,
       categorySlug: String(body.categorySlug),

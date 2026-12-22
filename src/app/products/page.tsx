@@ -17,8 +17,10 @@ export default async function ProductsPage({
   searchParams: Promise<{ category?: string }>;
 }) {
   const sp = await searchParams;
-  const products = listProducts();
-  const categories = listCategories();
+  const [products, categories] = await Promise.all([
+    listProducts(),
+    listCategories(),
+  ]);
 
   return (
     <Suspense fallback={<div className="p-12 text-zinc-400">Loading catalog...</div>}>
