@@ -1,6 +1,6 @@
-export const runtime = 'edge';
-
 "use client";
+
+export const runtime = "edge";
 
 import React, { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -8,7 +8,6 @@ import { Loader2, PackageSearch } from "lucide-react";
 import type { Order } from "@/types";
 import { formatInr } from "@/lib/format";
 import { PageShell } from "@/components/motion/MotionPrimitives";
-
 function OrdersContent() {
   const sp = useSearchParams();
   const [orderNumber, setOrderNumber] = useState(sp.get("orderNumber") || "");
@@ -17,7 +16,6 @@ function OrdersContent() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [searched, setSearched] = useState(false);
-
   const lookup = async (params: { orderNumber?: string; email?: string }) => {
     setLoading(true);
     setError(null);
@@ -45,19 +43,16 @@ function OrdersContent() {
       setLoading(false);
     }
   };
-
   useEffect(() => {
     const initial = sp.get("orderNumber");
     if (initial) {
       lookup({ orderNumber: initial });
     }
   }, [sp]);
-
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     lookup({ orderNumber, email });
   };
-
   return (
     <PageShell className="mx-auto max-w-5xl px-4 py-12 sm:px-6 lg:px-8">
       <div className="space-y-3">
@@ -71,7 +66,6 @@ function OrdersContent() {
           Look up live order status and payment confirmation by Order Number or Customer Email.
         </p>
       </div>
-
       <form
         onSubmit={handleSubmit}
         className="mt-8 grid gap-4 rounded-3xl border border-white/10 bg-[#131318] p-5 sm:grid-cols-12"
@@ -103,19 +97,16 @@ function OrdersContent() {
           Find Orders
         </button>
       </form>
-
       {error && (
         <div className="mt-6 rounded-2xl border border-red-500/35 bg-red-500/10 p-4 text-sm text-red-200">
           {error}
         </div>
       )}
-
       {searched && !loading && !error && orders.length === 0 && (
         <div className="mt-8 rounded-3xl border border-white/10 bg-[#131318] p-10 text-center text-sm text-zinc-400">
           No orders matched that lookup.
         </div>
       )}
-
       <div className="mt-8 space-y-5">
         {orders.map((order) => (
           <div
@@ -141,7 +132,6 @@ function OrdersContent() {
                 </span>
               </div>
             </div>
-
             <div className="space-y-2 text-sm">
               {order.items.map((item) => (
                 <div key={item.productId} className="flex justify-between text-zinc-300">
@@ -154,7 +144,6 @@ function OrdersContent() {
                 </div>
               ))}
             </div>
-
             <div className="flex items-center justify-between border-t border-white/10 pt-3 text-sm">
               <span className="text-zinc-400">
                 Deliver to: {order.city}, {order.state} ({order.pinCode})
@@ -169,7 +158,6 @@ function OrdersContent() {
     </PageShell>
   );
 }
-
 export default function OrdersPage() {
   return (
     <Suspense fallback={<div className="p-12 text-zinc-400">Loading...</div>}>

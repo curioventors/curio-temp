@@ -1,19 +1,17 @@
-export const runtime = 'edge';
-
 "use client";
+
+export const runtime = "edge";
 
 import React, { useState } from "react";
 import { motion } from "framer-motion";
 import { Mail, Lock, ArrowRight, Chrome } from "lucide-react";
 import Link from "next/link";
 import { getSupabaseBrowserClient } from "@/lib/supabase-client";
-
 export default function CustomerLoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
   const handleEmailLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -22,21 +20,18 @@ export default function CustomerLoginPage() {
       setError("Authentication is not configured yet. Please set Supabase environment variables.");
       return;
     }
-
     setLoading(true);
     const { error: signInError } = await supabase.auth.signInWithPassword({
       email,
       password,
     });
     setLoading(false);
-
     if (signInError) {
       setError(signInError.message);
       return;
     }
     window.location.href = "/";
   };
-
   const handleGoogleLogin = async () => {
     setError(null);
     const supabase = getSupabaseBrowserClient();
@@ -44,7 +39,6 @@ export default function CustomerLoginPage() {
       setError("Google Sign-In is not configured yet. Please set Supabase environment variables.");
       return;
     }
-
     const { error: oauthError } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: { redirectTo: `${window.location.origin}/auth/callback` },
@@ -53,7 +47,6 @@ export default function CustomerLoginPage() {
       setError(oauthError.message);
     }
   };
-
   return (
     <div className="min-h-screen bg-[#08080A] flex items-center justify-center p-4">
       <motion.div
@@ -63,13 +56,11 @@ export default function CustomerLoginPage() {
       >
         <h1 className="text-2xl font-display font-bold text-white mb-2">Welcome Back</h1>
         <p className="text-zinc-400 mb-8">Sign in to view your orders and shop faster.</p>
-
         {error && (
           <div className="mb-6 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-200">
             {error}
           </div>
         )}
-
         <button
           type="button"
           onClick={handleGoogleLogin}
@@ -78,13 +69,11 @@ export default function CustomerLoginPage() {
           <Chrome className="h-5 w-5" />
           Continue with Google
         </button>
-
         <div className="flex items-center gap-4 my-6">
           <div className="flex-1 h-px bg-white/10" />
           <span className="text-zinc-500 text-xs uppercase font-mono-tech">or</span>
           <div className="flex-1 h-px bg-white/10" />
         </div>
-
         <form onSubmit={handleEmailLogin} className="space-y-4">
           <div>
             <label className="block text-sm font-medium text-zinc-300 mb-1.5">Email</label>
@@ -100,7 +89,6 @@ export default function CustomerLoginPage() {
               />
             </div>
           </div>
-
           <div>
             <label className="block text-sm font-medium text-zinc-300 mb-1.5">Password</label>
             <div className="relative">
@@ -115,7 +103,6 @@ export default function CustomerLoginPage() {
               />
             </div>
           </div>
-
           <button
             type="submit"
             disabled={loading}
@@ -125,7 +112,6 @@ export default function CustomerLoginPage() {
             <ArrowRight className="h-4 w-4" />
           </button>
         </form>
-
         <p className="text-center text-zinc-400 text-sm mt-6">
           Don&apos;t have an account?{" "}
           <Link href="/signup" className="text-[#FF6B1A] hover:underline">

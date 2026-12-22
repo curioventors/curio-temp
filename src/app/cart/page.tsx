@@ -1,6 +1,6 @@
-export const runtime = 'edge';
-
 "use client";
+
+export const runtime = "edge";
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
@@ -9,7 +9,6 @@ import { useCart } from "@/context/CartContext";
 import { formatInr } from "@/lib/format";
 import { PageShell } from "@/components/motion/MotionPrimitives";
 import type { StoreConfig } from "@/types";
-
 export default function CartPage() {
   const { items, subtotalInr, updateQuantity, removeItem, clearCart, hydrated } =
     useCart();
@@ -18,7 +17,6 @@ export default function CartPage() {
     flatShippingInr: 99,
     freeShippingThresholdInr: 1999,
   });
-
   useEffect(() => {
     fetch("/api/settings")
       .then((r) => r.json())
@@ -27,13 +25,11 @@ export default function CartPage() {
       })
       .catch(() => {});
   }, []);
-
   const shippingInr =
     items.length === 0 || subtotalInr >= storeConfig.freeShippingThresholdInr
       ? 0
       : storeConfig.flatShippingInr;
   const totalInr = subtotalInr + shippingInr;
-
   return (
     <PageShell className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -55,7 +51,6 @@ export default function CartPage() {
           </button>
         )}
       </div>
-
       {!hydrated ? (
         <div className="mt-10 rounded-3xl border border-white/10 bg-[#121216] p-12 text-center text-zinc-400">
           Loading cart...
@@ -93,7 +88,6 @@ export default function CartPage() {
                   alt={item.name}
                   className="h-24 w-32 rounded-2xl object-cover bg-black/40 shrink-0"
                 />
-
                 <div className="flex-1 min-w-0">
                   <Link
                     href={`/products/${item.slug}`}
@@ -105,7 +99,6 @@ export default function CartPage() {
                     Unit Price: {formatInr(item.priceInr)} &middot; Max available: {item.stock}
                   </p>
                 </div>
-
                 <div className="flex items-center justify-between gap-6 sm:justify-end">
                   <div className="inline-flex items-center rounded-full border border-white/15 bg-black/50">
                     <button
@@ -128,11 +121,9 @@ export default function CartPage() {
                       <Plus className="h-4 w-4" />
                     </button>
                   </div>
-
                   <p className="w-24 text-right font-mono-tech text-base font-bold text-white">
                     {formatInr(item.priceInr * item.quantity)}
                   </p>
-
                   <button
                     type="button"
                     onClick={() => removeItem(item.productId)}
@@ -145,13 +136,11 @@ export default function CartPage() {
               </div>
             ))}
           </div>
-
           <aside className="lg:col-span-4">
             <div className="sticky top-24 rounded-3xl border border-white/10 bg-[#131318] p-6 space-y-5">
               <h2 className="font-display text-xl font-semibold text-white">
                 Order Summary
               </h2>
-
               <div className="space-y-3 border-t border-white/10 pt-4 text-sm">
                 <div className="flex justify-between text-zinc-300">
                   <span>Subtotal</span>
@@ -174,7 +163,6 @@ export default function CartPage() {
                   </span>
                 </div>
               </div>
-
               <Link
                 href="/checkout"
                 className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#FF6B1A] px-6 py-3.5 text-sm font-semibold text-black transition hover:bg-[#FF7E38]"

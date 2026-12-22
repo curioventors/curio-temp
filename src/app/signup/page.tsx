@@ -1,13 +1,12 @@
-export const runtime = 'edge';
-
 "use client";
+
+export const runtime = "edge";
 
 import React, { useState } from "react";
 import { motion } from "framer-motion";
 import { Mail, Lock, ArrowRight, Chrome, User } from "lucide-react";
 import Link from "next/link";
 import { getSupabaseBrowserClient } from "@/lib/supabase-client";
-
 export default function CustomerSignupPage() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -15,7 +14,6 @@ export default function CustomerSignupPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
-
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -25,7 +23,6 @@ export default function CustomerSignupPage() {
       setError("Authentication is not configured yet. Please set Supabase environment variables.");
       return;
     }
-
     setLoading(true);
     const { error: signUpError } = await supabase.auth.signUp({
       email,
@@ -36,14 +33,12 @@ export default function CustomerSignupPage() {
       },
     });
     setLoading(false);
-
     if (signUpError) {
       setError(signUpError.message);
       return;
     }
     setMessage("Account created. Please check your email to confirm your account.");
   };
-
   const handleGoogleSignup = async () => {
     setError(null);
     setMessage(null);
@@ -52,7 +47,6 @@ export default function CustomerSignupPage() {
       setError("Google Sign-In is not configured yet. Please set Supabase environment variables.");
       return;
     }
-
     const { error: oauthError } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: { redirectTo: `${window.location.origin}/auth/callback` },
@@ -61,7 +55,6 @@ export default function CustomerSignupPage() {
       setError(oauthError.message);
     }
   };
-
   return (
     <div className="min-h-screen bg-[#08080A] flex items-center justify-center p-4">
       <motion.div
@@ -71,19 +64,16 @@ export default function CustomerSignupPage() {
       >
         <h1 className="text-2xl font-display font-bold text-white mb-2">Create Account</h1>
         <p className="text-zinc-400 mb-8">Join CurioVentors to start building.</p>
-
         {error && (
           <div className="mb-6 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-200">
             {error}
           </div>
         )}
-
         {message && (
           <div className="mb-6 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200">
             {message}
           </div>
         )}
-
         <button
           type="button"
           onClick={handleGoogleSignup}
@@ -92,13 +82,11 @@ export default function CustomerSignupPage() {
           <Chrome className="h-5 w-5" />
           Sign up with Google
         </button>
-
         <div className="flex items-center gap-4 my-6">
           <div className="flex-1 h-px bg-white/10" />
           <span className="text-zinc-500 text-xs uppercase font-mono-tech">or</span>
           <div className="flex-1 h-px bg-white/10" />
         </div>
-
         <form onSubmit={handleSignup} className="space-y-4">
           <div>
             <label className="block text-sm font-medium text-zinc-300 mb-1.5">Full Name</label>
@@ -114,7 +102,6 @@ export default function CustomerSignupPage() {
               />
             </div>
           </div>
-
           <div>
             <label className="block text-sm font-medium text-zinc-300 mb-1.5">Email</label>
             <div className="relative">
@@ -129,7 +116,6 @@ export default function CustomerSignupPage() {
               />
             </div>
           </div>
-
           <div>
             <label className="block text-sm font-medium text-zinc-300 mb-1.5">Password</label>
             <div className="relative">
@@ -145,7 +131,6 @@ export default function CustomerSignupPage() {
               />
             </div>
           </div>
-
           <button
             type="submit"
             disabled={loading}
@@ -155,7 +140,6 @@ export default function CustomerSignupPage() {
             <ArrowRight className="h-4 w-4" />
           </button>
         </form>
-
         <p className="text-center text-zinc-400 text-sm mt-6">
           Already have an account?{" "}
           <Link href="/login" className="text-[#FF6B1A] hover:underline">

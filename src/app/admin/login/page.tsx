@@ -1,12 +1,11 @@
-export const runtime = 'edge';
-
 "use client";
+
+export const runtime = "edge";
 
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Lock, ShieldAlert } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
-
 export default function AdminLoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState("");
@@ -14,7 +13,6 @@ export default function AdminLoginPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [devHintEmail, setDevHintEmail] = useState<string | null>(null);
-
   useEffect(() => {
     fetch("/api/admin/me")
       .then(async (res) => {
@@ -29,7 +27,6 @@ export default function AdminLoginPage() {
       })
       .catch(() => {});
   }, [router]);
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -53,7 +50,6 @@ export default function AdminLoginPage() {
       setLoading(false);
     }
   };
-
   return (
     <main className="mx-auto flex min-h-[75vh] max-w-md flex-col justify-center px-4 py-12">
       <div className="rounded-3xl border border-white/10 bg-[#131318] p-8 shadow-2xl space-y-6">
@@ -70,7 +66,6 @@ export default function AdminLoginPage() {
             Authorized personnel only. Manage products, orders, workshops, gallery, and site content.
           </p>
         </div>
-
         {devHintEmail && (
           <div className="flex items-start gap-2.5 rounded-2xl border border-amber-500/35 bg-amber-500/10 p-3.5 text-xs text-amber-200">
             <ShieldAlert className="h-4 w-4 shrink-0 text-amber-400 mt-0.5" />
@@ -79,7 +74,6 @@ export default function AdminLoginPage() {
             </span>
           </div>
         )}
-
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="block text-xs font-medium text-zinc-300 mb-1.5">
@@ -107,13 +101,11 @@ export default function AdminLoginPage() {
               className="w-full rounded-xl border border-white/10 bg-black/50 px-4 py-3 text-sm text-white placeholder:text-zinc-600 focus:border-[#FF6B1A] focus:outline-none"
             />
           </div>
-
           {error && (
             <div className="rounded-xl border border-red-500/40 bg-red-500/10 p-3 text-xs text-red-200">
               {error}
             </div>
           )}
-
           <button
             type="submit"
             disabled={loading}
