@@ -1,6 +1,6 @@
-import fs from "node:fs";
+import fs from "fs";
 import path from "node:path";
-import crypto from "node:crypto";
+import crypto from "crypto";
 import { DatabaseSync } from "node:sqlite";
 import {
   DEFAULT_CATEGORIES,

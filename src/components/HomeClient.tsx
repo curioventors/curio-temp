@@ -28,6 +28,8 @@ import {
   TextReveal,
 } from "@/components/motion/MotionPrimitives";
 import { ProductCard } from "@/components/ProductCard";
+import { RotatingCatalog } from "@/components/RotatingCatalog";
+import { MarqueeCatalog } from "@/components/MarqueeCatalog";
 
 interface HomeClientProps {
   homepage: HomepageContentConfig;
@@ -249,15 +251,9 @@ export function HomeClient({
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
             <Reveal className="space-y-3">
-              <p className="font-mono-tech text-xs uppercase tracking-[0.22em] text-[#FF6B1A]">
-                02 / Hardware Store (Sample Catalog)
-              </p>
               <h2 className="font-display text-3xl font-bold tracking-tight text-white sm:text-4xl">
                 Precision Kits Built for Creators.
               </h2>
-              <p className="max-w-2xl text-sm text-zinc-400">
-                Sample catalog listings shown with placeholder pricing in INR (₹) and editable stock until final production SKUs are published in the Admin Dashboard.
-              </p>
             </Reveal>
 
             <Link
@@ -286,6 +282,13 @@ export function HomeClient({
             {featuredProducts.map((product, index) => (
               <ProductCard key={product.id} product={product} index={index} />
             ))}
+          </div>
+
+          <div className="mt-24">
+            <h3 className="font-display text-2xl font-bold text-white mb-10 text-center">
+                Product Preview
+            </h3>
+            <MarqueeCatalog products={featuredProducts} />
           </div>
         </div>
       </section>

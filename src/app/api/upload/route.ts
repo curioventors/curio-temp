@@ -1,5 +1,5 @@
-import crypto from "node:crypto";
-import fs from "node:fs";
+import crypto from "crypto";
+import fs from "fs";
 import path from "node:path";
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdminSession } from "@/lib/auth";

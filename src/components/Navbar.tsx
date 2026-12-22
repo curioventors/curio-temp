@@ -25,6 +25,7 @@ const NAV_LINKS = [
   { href: "/gallery", label: "Gallery" },
   { href: "/about", label: "About" },
   { href: "/contact", label: "Contact" },
+  { href: "/login", label: "Account" },
 ];
 
 export function Navbar() {

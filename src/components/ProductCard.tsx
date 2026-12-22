@@ -50,11 +50,6 @@ export function ProductCard({
               {product.categoryName}
             </span>
           )}
-          {product.isSampleData && (
-            <span className="rounded-full border border-[#FF6B1A]/40 bg-[#FF6B1A]/15 px-2.5 py-1 font-mono-tech text-[10px] uppercase tracking-wider text-[#FF6B1A] backdrop-blur-md">
-              Sample SKU
-            </span>
-          )}
         </div>
       </Link>
 

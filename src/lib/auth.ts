@@ -1,4 +1,4 @@
-import crypto from "node:crypto";
+import crypto from "crypto";
 import { cookies } from "next/headers";
 
 export const ADMIN_COOKIE_NAME = "curioventors_admin_session";

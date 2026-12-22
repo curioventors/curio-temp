@@ -1,4 +1,4 @@
-import crypto from "node:crypto";
+import crypto from "crypto";
 import Razorpay from "razorpay";
 
 export interface RazorpayStatus {
