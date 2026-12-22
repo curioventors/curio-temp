@@ -5,12 +5,12 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "build:cf": "opennextjs-cloudflare build",
+    "build:cf": "sh scripts/build-pages.sh",
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
-    "preview:cf": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
-    "deploy:cf": "opennextjs-cloudflare build && opennextjs-cloudflare deploy"
+    "preview:cf": "npm run build:cf && wrangler pages dev",
+    "deploy:cf": "npm run build:cf && wrangler pages deploy"
   },
   "dependencies": {
     "@supabase/auth-helpers-nextjs": "^0.15.0",
