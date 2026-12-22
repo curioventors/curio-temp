@@ -1,3 +1,5 @@
+export const runtime = 'edge';
+
 import { NextResponse } from "next/server";
 import { ADMIN_COOKIE_NAME } from "@/lib/auth";
 

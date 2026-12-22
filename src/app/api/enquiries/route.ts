@@ -1,3 +1,5 @@
+export const runtime = 'edge';
+
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdminSession } from "@/lib/auth";
 import { createEnquiry, listEnquiries, updateEnquiryStatus } from "@/lib/db";

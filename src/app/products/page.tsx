@@ -1,3 +1,5 @@
+export const runtime = 'edge';
+
 import React, { Suspense } from "react";
 import type { Metadata } from "next";
 import { listCategories, listProducts } from "@/lib/db";

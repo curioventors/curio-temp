@@ -1,3 +1,5 @@
+export const runtime = 'edge';
+
 import { NextRequest, NextResponse } from "next/server";
 import { getOrderByNumber, markOrderPaid } from "@/lib/db";
 import { verifyRazorpaySignature } from "@/lib/razorpay";

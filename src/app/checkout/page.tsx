@@ -1,3 +1,5 @@
+export const runtime = 'edge';
+
 import type { Metadata } from "next";
 import { getSiteSettings } from "@/lib/db";
 import { getRazorpayStatus } from "@/lib/razorpay";
