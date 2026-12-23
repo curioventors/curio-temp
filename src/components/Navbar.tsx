@@ -32,7 +32,7 @@ const NAV_LINKS = [
 export function Navbar() {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const { user, firstName, signOut } = useAccount();
+  const { user, firstName } = useAccount();
   const navLinks = user
     ? NAV_LINKS.map((l) =>
         l.href === "/login" ? { href: "/account", label: `Hello, ${firstName}` } : l
@@ -62,8 +62,9 @@ export function Navbar() {
                 item.href === "/"
                   ? pathname === "/"
                   : pathname.startsWith(item.href);
-              const link = (
+              return (
                 <Link
+                  key={item.href}
                   href={item.href}
                   className={`relative rounded-full px-4 py-2 text-sm font-medium transition-colors ${
                     active ? "text-white" : "text-zinc-400 hover:text-white"
@@ -78,30 +79,6 @@ export function Navbar() {
                   )}
                   <span className="relative z-10">{item.label}</span>
                 </Link>
-              );
-              if (item.href !== "/account") {
-                return <React.Fragment key={item.href}>{link}</React.Fragment>;
-              }
-              return (
-                <div key={item.href} className="group relative">
-                  {link}
-                  <div className="invisible absolute right-0 top-full z-50 w-48 pt-2 opacity-0 transition group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100">
-                    <div className="rounded-xl border border-white/10 bg-[#101014] p-1.5 shadow-2xl">
-                      {[
-                        ["/account", "My Account"],
-                        ["/orders", "My Orders"],
-                        ["/cart", "My Cart"],
-                      ].map(([href, label]) => (
-                        <Link key={href} href={href} className="block rounded-lg px-3 py-2 text-sm text-zinc-300 hover:bg-white/5 hover:text-white">
-                          {label}
-                        </Link>
-                      ))}
-                      <button type="button" onClick={signOut} className="block w-full rounded-lg px-3 py-2 text-left text-sm text-zinc-300 hover:bg-white/5 hover:text-white">
-                        Sign out
-                      </button>
-                    </div>
-                  </div>
-                </div>
               );
             })}
           </nav>
@@ -185,15 +162,6 @@ export function Navbar() {
                 >
                   Shopping Cart ({totalItems})
                 </Link>
-                {user && (
-                  <button
-                    type="button"
-                    onClick={signOut}
-                    className="block w-full rounded-xl px-4 py-3 text-left text-sm font-medium text-zinc-300 hover:bg-white/5 hover:text-white"
-                  >
-                    Sign out
-                  </button>
-                )}
               </div>
             </motion.div>
           )}

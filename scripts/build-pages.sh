@@ -28,6 +28,11 @@ export default {
           cached.headers.set("Cache-Control", "public, max-age=31536000, immutable");
           return cached;
         }
+        if (/^\/(images|brand)\//.test(new URL(request.url).pathname)) {
+          const image = new Response(asset.body, asset);
+          image.headers.set("Cache-Control", "public, max-age=86400");
+          return image;
+        }
         return asset;
       }
     }

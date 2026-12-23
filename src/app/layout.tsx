@@ -4,7 +4,7 @@ import { CartProvider } from "@/context/CartContext";
 import { MotionRoot } from "@/components/motion/MotionPrimitives";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
-import { getSiteSettings } from "@/lib/db";
+import { getSiteSettings } from "@/lib/public-data";
 
 export const metadata: Metadata = {
   title: {

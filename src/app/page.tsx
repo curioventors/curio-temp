@@ -3,7 +3,7 @@ import {
   listCategories,
   listProducts,
   listWorkshops,
-} from "@/lib/db";
+} from "@/lib/public-data";
 import { HomeClient } from "@/components/HomeClient";
 
 export const dynamic = "force-dynamic";

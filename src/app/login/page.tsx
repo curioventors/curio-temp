@@ -70,7 +70,7 @@ export default function CustomerLoginPage() {
         {signedInAs && (
           <div className="mb-6 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200">
             Signed in as {signedInAs}.{" "}
-            <a href="/orders" className="underline">My orders</a>{" · "}
+            <a href="/account" className="underline">My orders</a>{" · "}
             <button type="button" onClick={handleSignOut} className="underline">Sign out</button>
           </div>
         )}

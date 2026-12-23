@@ -1,6 +1,6 @@
 import React, { Suspense } from "react";
 import type { Metadata } from "next";
-import { listWorkshops } from "@/lib/db";
+import { listWorkshops } from "@/lib/public-data";
 import { WorkshopsClient } from "@/components/WorkshopsClient";
 
 export const metadata: Metadata = {

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { getSiteSettings } from "@/lib/db";
+import { getSiteSettings } from "@/lib/public-data";
 import { ContactClient } from "@/components/ContactClient";
 
 export const metadata: Metadata = {

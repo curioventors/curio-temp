@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { listGalleryItems } from "@/lib/db";
+import { listGalleryItems } from "@/lib/public-data";
 import { GalleryClient } from "@/components/GalleryClient";
 
 export const metadata: Metadata = {
