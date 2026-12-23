@@ -1,4 +1,5 @@
 import crypto from "crypto";
+import { cache } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getSupabaseAdminClient } from "./supabase";
 import {
@@ -49,6 +50,16 @@ async function ensureSeeded(client: SupabaseClient): Promise<void> {
   if (!globalForSeed.__curioSupabaseSeedPromise) {
     globalForSeed.__curioSupabaseSeedPromise = (async () => {
       const now = new Date().toISOString();
+
+      // Settings are written last when seeding, so if they exist there is nothing to do.
+      const { count: seeded } = await client
+        .from("site_settings")
+        .select("key", { count: "exact", head: true })
+        .not("key", "like", "rl:%");
+      if ((seeded ?? 0) > 0) {
+        globalForSeed.__curioSupabaseSeeded = true;
+        return;
+      }
 
       const { count: catCount, error: catErr } = await client
         .from("categories")
@@ -1080,7 +1091,8 @@ export async function updateEnquiryStatus(
 // =============================================================================
 // SITE SETTINGS
 // =============================================================================
-export async function getSiteSettings(): Promise<SiteSettingsBundle> {
+// cache(): the layout and the page share one database read per request.
+export const getSiteSettings = cache(async (): Promise<SiteSettingsBundle> => {
   const client = getSupabaseAdminClient();
   if (!client) {
     return DEFAULT_SITE_SETTINGS;
@@ -1107,7 +1119,7 @@ export async function getSiteSettings(): Promise<SiteSettingsBundle> {
     ),
     store: parseJsonb<StoreConfig>(map.get("store"), DEFAULT_SITE_SETTINGS.store),
   };
-}
+});
 
 export async function updateSiteSetting<K extends keyof SiteSettingsBundle>(
   key: K,

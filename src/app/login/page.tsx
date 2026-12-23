@@ -28,7 +28,7 @@ export default function CustomerLoginPage() {
       setError(signInError.message);
       return;
     }
-    window.location.href = "/";
+    window.location.href = "/account";
   };
   const [signedInAs, setSignedInAs] = useState<string | null>(null);
 

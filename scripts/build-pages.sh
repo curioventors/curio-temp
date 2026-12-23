@@ -21,7 +21,15 @@ export default {
     // Serve static files (CSS, JS, images) first; everything else goes to Next.js.
     if (request.method === "GET" || request.method === "HEAD") {
       const asset = await env.ASSETS.fetch(request.clone());
-      if (asset.status !== 404) return asset;
+      if (asset.status !== 404) {
+        // Next.js file names change on every build, so browsers can keep them.
+        if (new URL(request.url).pathname.startsWith("/_next/static/")) {
+          const cached = new Response(asset.body, asset);
+          cached.headers.set("Cache-Control", "public, max-age=31536000, immutable");
+          return cached;
+        }
+        return asset;
+      }
     }
     return app.fetch(request, env, ctx);
   },

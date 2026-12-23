@@ -15,6 +15,7 @@ import {
   PackageSearch,
 } from "lucide-react";
 import { BrandLogo } from "./BrandLogo";
+import { useAccount } from "@/lib/use-account";
 import { useCart } from "@/context/CartContext";
 import { formatInr } from "@/lib/format";
 
@@ -31,6 +32,12 @@ const NAV_LINKS = [
 export function Navbar() {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const { user, firstName, signOut } = useAccount();
+  const navLinks = user
+    ? NAV_LINKS.map((l) =>
+        l.href === "/login" ? { href: "/account", label: `Hello, ${firstName}` } : l
+      )
+    : NAV_LINKS;
   const {
     items,
     totalItems,
@@ -50,14 +57,13 @@ export function Navbar() {
 
           {/* Desktop nav */}
           <nav aria-label="Primary Navigation" className="hidden md:flex items-center gap-1">
-            {NAV_LINKS.map((item) => {
+            {navLinks.map((item) => {
               const active =
                 item.href === "/"
                   ? pathname === "/"
                   : pathname.startsWith(item.href);
-              return (
+              const link = (
                 <Link
-                  key={item.href}
                   href={item.href}
                   className={`relative rounded-full px-4 py-2 text-sm font-medium transition-colors ${
                     active ? "text-white" : "text-zinc-400 hover:text-white"
@@ -72,6 +78,30 @@ export function Navbar() {
                   )}
                   <span className="relative z-10">{item.label}</span>
                 </Link>
+              );
+              if (item.href !== "/account") {
+                return <React.Fragment key={item.href}>{link}</React.Fragment>;
+              }
+              return (
+                <div key={item.href} className="group relative">
+                  {link}
+                  <div className="invisible absolute right-0 top-full z-50 w-48 pt-2 opacity-0 transition group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100">
+                    <div className="rounded-xl border border-white/10 bg-[#101014] p-1.5 shadow-2xl">
+                      {[
+                        ["/account", "My Account"],
+                        ["/orders", "My Orders"],
+                        ["/cart", "My Cart"],
+                      ].map(([href, label]) => (
+                        <Link key={href} href={href} className="block rounded-lg px-3 py-2 text-sm text-zinc-300 hover:bg-white/5 hover:text-white">
+                          {label}
+                        </Link>
+                      ))}
+                      <button type="button" onClick={signOut} className="block w-full rounded-lg px-3 py-2 text-left text-sm text-zinc-300 hover:bg-white/5 hover:text-white">
+                        Sign out
+                      </button>
+                    </div>
+                  </div>
+                </div>
               );
             })}
           </nav>
@@ -121,7 +151,7 @@ export function Navbar() {
               className="overflow-hidden border-t border-white/10 bg-[#0D0D11] md:hidden"
             >
               <div className="space-y-1 px-4 py-4">
-                {NAV_LINKS.map((item) => {
+                {navLinks.map((item) => {
                   const active =
                     item.href === "/"
                       ? pathname === "/"
@@ -155,6 +185,15 @@ export function Navbar() {
                 >
                   Shopping Cart ({totalItems})
                 </Link>
+                {user && (
+                  <button
+                    type="button"
+                    onClick={signOut}
+                    className="block w-full rounded-xl px-4 py-3 text-left text-sm font-medium text-zinc-300 hover:bg-white/5 hover:text-white"
+                  >
+                    Sign out
+                  </button>
+                )}
               </div>
             </motion.div>
           )}

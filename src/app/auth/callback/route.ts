@@ -38,7 +38,7 @@ export async function GET(request: Request) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     const redirectUrl = error
       ? `${requestUrl.origin}/login?error=oauth_callback_failed`
-      : requestUrl.origin;
+      : `${requestUrl.origin}/account`;
     const response = NextResponse.redirect(redirectUrl);
 
     pendingCookies.forEach(({ name, value, options }) => {
