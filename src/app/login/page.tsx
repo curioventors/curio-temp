@@ -1,8 +1,9 @@
 "use client";
 
+import { GoogleSignInButton } from "@/components/GoogleSignInButton";
 import React, { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { Mail, Lock, ArrowRight, Chrome } from "lucide-react";
+import { Mail, Lock, ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { getSupabaseBrowserClient } from "@/lib/supabase-client";
 export default function CustomerLoginPage() {
@@ -43,21 +44,6 @@ export default function CustomerLoginPage() {
     setSignedInAs(null);
   };
 
-  const handleGoogleLogin = async () => {
-    setError(null);
-    const supabase = getSupabaseBrowserClient();
-    if (!supabase) {
-      setError("Google Sign-In is not configured yet. Please set Supabase environment variables.");
-      return;
-    }
-    const { error: oauthError } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: { redirectTo: `${window.location.origin}/auth/callback` },
-    });
-    if (oauthError) {
-      setError(oauthError.message);
-    }
-  };
   return (
     <div className="min-h-screen bg-[#08080A] flex items-center justify-center p-4">
       <motion.div
@@ -80,14 +66,7 @@ export default function CustomerLoginPage() {
             {error}
           </div>
         )}
-        <button
-          type="button"
-          onClick={handleGoogleLogin}
-          className="w-full flex items-center justify-center gap-3 bg-white text-black py-3 rounded-full font-semibold hover:bg-zinc-200 transition mb-6"
-        >
-          <Chrome className="h-5 w-5" />
-          Continue with Google
-        </button>
+        <GoogleSignInButton text="continue_with" onError={setError} />
         <div className="flex items-center gap-4 my-6">
           <div className="flex-1 h-px bg-white/10" />
           <span className="text-zinc-500 text-xs uppercase font-mono-tech">or</span>
