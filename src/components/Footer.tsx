@@ -81,6 +81,16 @@ export function Footer({ contact }: { contact: ContactConfig }) {
                   Contact Us
                 </Link>
               </li>
+              <li>
+                <Link href="/privacy" className="hover:text-white transition">
+                  Privacy Policy
+                </Link>
+              </li>
+              <li>
+                <Link href="/privacy" className="hover:text-white transition">
+                  Privacy Policy
+                </Link>
+              </li>
             </ul>
           </div>
 
