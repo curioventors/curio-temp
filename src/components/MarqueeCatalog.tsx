@@ -21,7 +21,7 @@ export function MarqueeCatalog({ products }: MarqueeCatalogProps) {
           className="flex gap-6 px-4"
           initial={{ x: 0 }}
           animate={{ x: "-50%" }}
-          transition={{ duration: 60, repeat: Infinity, ease: "linear" }}
+          transition={{ duration: 45, repeat: Infinity, ease: "linear" }}
           whileHover={{ animationPlayState: "paused" }}
         >
           {/* Tripled products to ensure perfect seamless looping */}
