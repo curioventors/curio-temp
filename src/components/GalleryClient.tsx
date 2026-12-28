@@ -15,30 +15,48 @@ export function GalleryClient({ items }: { items: GalleryItem[] }) {
     return ["all", ...Array.from(set)];
   }, [items]);
 
-  const filtered = useMemo(
-    () =>
-      selectedCategory === "all"
-        ? items
-        : items.filter((i) => i.eventCategory === selectedCategory),
-    [items, selectedCategory]
-  );
+  const [photoIndex, setPhotoIndex] = useState(0);
+
+  // Photos that share a title and category form one album.
+  const albums = useMemo(() => {
+    const map = new Map<string, GalleryItem[]>();
+    for (const item of items) {
+      if (selectedCategory !== "all" && item.eventCategory !== selectedCategory) continue;
+      const key = `${item.eventCategory}|${item.title.trim().toLowerCase()}`;
+      map.set(key, [...(map.get(key) || []), item]);
+    }
+    return Array.from(map.values());
+  }, [items, selectedCategory]);
+  const filtered = useMemo(() => albums.map((album) => album[0]), [albums]);
+  const photos = lightboxIndex !== null ? albums[lightboxIndex] || [] : [];
+
+  const openAlbum = (index: number) => {
+    setPhotoIndex(0);
+    setLightboxIndex(index);
+  };
+
+  // Arrows walk through the album first, then move to the next album.
+  const step = (direction: 1 | -1) => {
+    if (lightboxIndex === null) return;
+    const next = photoIndex + direction;
+    if (next >= 0 && next < photos.length) return setPhotoIndex(next);
+    const album = (lightboxIndex + direction + albums.length) % albums.length;
+    setLightboxIndex(album);
+    setPhotoIndex(direction === 1 ? 0 : albums[album].length - 1);
+  };
 
   useEffect(() => {
     if (lightboxIndex === null) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") setLightboxIndex(null);
-      if (e.key === "ArrowRight")
-        setLightboxIndex((i) => (i === null ? null : (i + 1) % filtered.length));
-      if (e.key === "ArrowLeft")
-        setLightboxIndex((i) =>
-          i === null ? null : (i - 1 + filtered.length) % filtered.length
-        );
+      if (e.key === "ArrowRight") step(1);
+      if (e.key === "ArrowLeft") step(-1);
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [lightboxIndex, filtered.length]);
+  });
 
-  const activeItem = lightboxIndex !== null ? filtered[lightboxIndex] : null;
+  const activeItem = photos[photoIndex] || null;
 
   return (
     <PageShell className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
@@ -90,7 +108,7 @@ export function GalleryClient({ items }: { items: GalleryItem[] }) {
           >
             <button
               type="button"
-              onClick={() => setLightboxIndex(idx)}
+              onClick={() => openAlbum(idx)}
               className="group relative block w-full overflow-hidden rounded-3xl border border-white/10 bg-[#131318] text-left transition hover:border-[#FF6B1A]/50"
             >
               {item.imageUrl ? (
@@ -99,11 +117,17 @@ export function GalleryClient({ items }: { items: GalleryItem[] }) {
                   <img
                     src={item.imageUrl}
                     alt={item.title}
+                    loading="lazy"
                     className="w-full object-contain transition-transform duration-500 group-hover:scale-105"
                   />
                   <div className="absolute right-3 top-3 rounded-full bg-black/70 p-2 text-white opacity-0 transition group-hover:opacity-100">
                     <Maximize2 className="h-4 w-4" />
                   </div>
+                  {albums[idx].length > 1 && (
+                    <span className="absolute bottom-3 right-3 rounded-full bg-black/70 px-3 py-1 text-xs text-white">
+                      {albums[idx].length} photos
+                    </span>
+                  )}
                 </div>
               ) : (
                 <div
@@ -161,11 +185,7 @@ export function GalleryClient({ items }: { items: GalleryItem[] }) {
 
             <button
               type="button"
-              onClick={() =>
-                setLightboxIndex(
-                  (lightboxIndex - 1 + filtered.length) % filtered.length
-                )
-              }
+              onClick={() => step(-1)}
               aria-label="Previous image"
               className="absolute left-4 top-1/2 -translate-y-1/2 rounded-full border border-white/15 bg-white/10 p-3 text-white hover:bg-white/20"
             >
@@ -205,6 +225,11 @@ export function GalleryClient({ items }: { items: GalleryItem[] }) {
                 <h3 className="mt-1 font-display text-xl font-semibold text-white">
                   {activeItem.title}
                 </h3>
+                {photos.length > 1 && (
+                  <p className="mt-1 text-xs text-zinc-500">
+                    Photo {photoIndex + 1} of {photos.length}
+                  </p>
+                )}
                 {activeItem.caption && (
                   <p className="mt-1 text-sm text-zinc-400">{activeItem.caption}</p>
                 )}
@@ -213,7 +238,7 @@ export function GalleryClient({ items }: { items: GalleryItem[] }) {
 
             <button
               type="button"
-              onClick={() => setLightboxIndex((lightboxIndex + 1) % filtered.length)}
+              onClick={() => step(1)}
               aria-label="Next image"
               className="absolute right-4 top-1/2 -translate-y-1/2 rounded-full border border-white/15 bg-white/10 p-3 text-white hover:bg-white/20"
             >
