@@ -99,7 +99,7 @@ export function GalleryClient({ items }: { items: GalleryItem[] }) {
                   <img
                     src={item.imageUrl}
                     alt={item.title}
-                    className="w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    className="w-full object-contain transition-transform duration-500 group-hover:scale-105"
                   />
                   <div className="absolute right-3 top-3 rounded-full bg-black/70 p-2 text-white opacity-0 transition group-hover:opacity-100">
                     <Maximize2 className="h-4 w-4" />

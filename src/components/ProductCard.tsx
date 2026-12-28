@@ -40,7 +40,7 @@ export function ProductCard({
         <img
           src={product.images[0] || "/images/product-robotics-kit.jpg"}
           alt={product.name}
-          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+          className="h-full w-full object-contain transition-transform duration-500 group-hover:scale-105"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-[#131318] via-transparent to-transparent opacity-70" />
 

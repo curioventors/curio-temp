@@ -83,7 +83,7 @@ export default function CartPage() {
                 <img
                   src={item.image}
                   alt={item.name}
-                  className="h-24 w-32 rounded-2xl object-cover bg-black/40 shrink-0"
+                  className="h-24 w-32 rounded-2xl object-contain bg-black/40 shrink-0"
                 />
                 <div className="flex-1 min-w-0">
                   <Link

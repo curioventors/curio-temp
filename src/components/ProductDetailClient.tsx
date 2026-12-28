@@ -58,7 +58,7 @@ export function ProductDetailClient({
             <img
               src={images[activeImage]}
               alt={product.name}
-              className="aspect-[4/3] w-full object-cover"
+              className="aspect-[4/3] w-full object-contain"
             />
             {product.isSampleData && (
               <span className="absolute left-4 top-4 rounded-full border border-[#FF6B1A]/40 bg-black/75 px-3 py-1 font-mono-tech text-[11px] text-[#FF6B1A] backdrop-blur-md">
@@ -84,7 +84,7 @@ export function ProductDetailClient({
                   <img
                     src={src}
                     alt={`${product.name} thumbnail ${idx + 1}`}
-                    className="h-20 w-24 object-cover"
+                    className="h-20 w-24 object-contain"
                   />
                 </button>
               ))}

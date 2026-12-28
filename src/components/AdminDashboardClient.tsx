@@ -686,7 +686,7 @@ export function AdminDashboardClient({
                   <img
                     src={p.images[0] || "/images/product-robotics-kit.jpg"}
                     alt={p.name}
-                    className="h-14 w-16 rounded-xl object-cover shrink-0"
+                    className="h-14 w-16 rounded-xl object-contain shrink-0"
                   />
                   <div>
                     <p className="font-medium text-white text-sm">{p.name}</p>

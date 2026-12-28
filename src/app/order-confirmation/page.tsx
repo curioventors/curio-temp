@@ -174,7 +174,7 @@ export default async function OrderConfirmationPage({
                   <img
                     src={item.image}
                     alt={item.name}
-                    className="h-12 w-14 rounded-lg object-cover"
+                    className="h-12 w-14 rounded-lg object-contain"
                   />
                   <div>
                     <p className="font-medium text-white">{item.name}</p>

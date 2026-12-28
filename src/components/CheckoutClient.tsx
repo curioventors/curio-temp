@@ -418,7 +418,7 @@ export function CheckoutClient({
                       <img
                         src={item.image}
                         alt={item.name}
-                        className="h-12 w-14 rounded-lg object-cover shrink-0"
+                        className="h-12 w-14 rounded-lg object-contain shrink-0"
                       />
                       <div className="min-w-0">
                         <p className="truncate font-medium text-white">{item.name}</p>

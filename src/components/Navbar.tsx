@@ -238,7 +238,7 @@ export function Navbar() {
                       <img
                         src={item.image}
                         alt={item.name}
-                        className="h-20 w-24 rounded-xl object-cover bg-black/50 shrink-0"
+                        className="h-20 w-24 rounded-xl object-contain bg-black/50 shrink-0"
                       />
                       <div className="flex flex-1 flex-col justify-between min-w-0">
                         <div className="flex items-start justify-between gap-2">

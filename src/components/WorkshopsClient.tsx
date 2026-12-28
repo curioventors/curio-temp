@@ -122,7 +122,7 @@ export function WorkshopsClient({ workshops }: { workshops: Workshop[] }) {
                     <img
                       src={w.bannerUrl}
                       alt={w.title}
-                      className="h-full w-full object-cover"
+                      className="h-full w-full object-contain"
                     />
                   ) : (
                     <div className="flex h-full min-h-[240px] flex-col items-center justify-center bg-tech-grid p-8 text-center">
