@@ -7,6 +7,7 @@ const SECTIONS: [string, string[]][] = [
     "Account details: your name and email address. If you sign in with Google, we receive your name, email address and profile picture from Google.",
     "Order details: your name, phone number, email address, delivery address and the items you buy.",
     "Messages: what you send us through our contact and enquiry forms.",
+    "Browsing activity: which products you view, with a random browser ID and, if you are signed in, your email. We use this to understand demand and delete it after 90 days.",
     "Technical data: your IP address, used in scrambled (hashed) form to limit spam and repeated login attempts.",
   ]],
   ["How we use it", [

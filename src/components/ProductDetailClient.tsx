@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -29,6 +29,27 @@ export function ProductDetailClient({
   const [activeImage, setActiveImage] = useState(0);
   const [quantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
+
+  // Counts one view per product per browser tab, for the shop's analytics.
+  useEffect(() => {
+    try {
+      if (sessionStorage.getItem(`viewed:${product.id}`)) return;
+      sessionStorage.setItem(`viewed:${product.id}`, "1");
+      let visitor = localStorage.getItem("cv-visitor");
+      if (!visitor) {
+        visitor = Math.random().toString(36).slice(2, 14);
+        localStorage.setItem("cv-visitor", visitor);
+      }
+      fetch("/api/track", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ productId: product.id, visitor }),
+        keepalive: true,
+      }).catch(() => {});
+    } catch {
+      // Storage blocked: skip tracking.
+    }
+  }, [product.id]);
 
   const images = product.images.length
     ? product.images

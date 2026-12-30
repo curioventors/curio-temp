@@ -1,5 +1,6 @@
 "use client";
 
+import { AnalyticsPanel } from "@/components/AnalyticsPanel";
 import { compressImage } from "@/lib/compress-image";
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -35,6 +36,7 @@ import type {
 import { formatInr } from "@/lib/format";
 
 type TabId =
+  | "analytics"
   | "overview"
   | "products"
   | "orders"
@@ -82,7 +84,7 @@ export function AdminDashboardClient({
   razorpayStatus,
 }: AdminDashboardClientProps) {
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState<TabId>("overview");
+  const [activeTab, setActiveTab] = useState<TabId>("analytics");
   const [products, setProducts] = useState<Product[]>(initialProducts);
   const [categories, setCategories] = useState<Category[]>(initialCategories);
   const [orders, setOrders] = useState<Order[]>(initialOrders);
@@ -411,6 +413,7 @@ export function AdminDashboardClient({
   };
 
   const tabs: { id: TabId; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
+    { id: "analytics", label: "Analytics", icon: BarChart3 },
     { id: "overview", label: "Overview", icon: BarChart3 },
     { id: "products", label: `Products (${products.length})`, icon: Package },
     { id: "orders", label: `Orders (${orders.length})`, icon: ShoppingCart },
@@ -475,6 +478,8 @@ export function AdminDashboardClient({
       </div>
 
       {/* OVERVIEW */}
+      {activeTab === "analytics" && <AnalyticsPanel />}
+
       {activeTab === "overview" && (
         <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           <div className="rounded-3xl border border-white/10 bg-[#131318] p-6">
